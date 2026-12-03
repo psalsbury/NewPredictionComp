@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sync Premier League fixtures and scores; use published round when API plan blocks 2026/27."""
 import os, sqlite3, urllib.request, urllib.parse, json, csv, io, hashlib, re, html, subprocess, contextlib, traceback
+import espn_scoreboard
 from email.message import EmailMessage
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -151,8 +152,7 @@ def scoreboard_results(c):
  dates=[r[0] for r in c.execute(f'SELECT DISTINCT substr(kickoff_utc,1,10) FROM fixtures WHERE {RESULTS_DUE} ORDER BY 1')]
  updated=0
  for date in dates:
-  url='https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?'+urllib.parse.urlencode({'dates':date.replace('-',''),'limit':100})
-  with urllib.request.urlopen(url,timeout=20) as response: data=json.load(response)
+  data=espn_scoreboard.scoreboard(date,'PredictionComp results')  # tries each ESPN host in turn
   for event in data.get('events',[]):
    for competition in event.get('competitions',[]):
     status=competition.get('status',event.get('status',{})).get('type',{})

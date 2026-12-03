@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live scores for matches in progress (ESPN scoreboard), every minute.
+"""Live scores for matches in progress (ESPN scoreboard via espn_scoreboard.py), every minute.
 
 Live scores are kept in their own table (live_scores) and are display-only:
 final results, points and tables still come from sync_competition.py, which
@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from club_catalog import load_catalog, canonical as catalog_name
+from espn_scoreboard import scoreboard
 
 DB = os.environ.get('PREDICTIONCOMP_DB', '/var/lib/predictioncomp/predictioncomp.sqlite')
 TERMINAL = ('FT', 'AET', 'PEN', 'PST', 'CANC', 'ABD', 'AWD', 'WO')
@@ -33,10 +34,8 @@ def main():
     canon = lambda n: catalog_name(n, catalog)
     updated = 0
     for date in dates:
-        url = 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?' + urllib.parse.urlencode({'dates': date.replace('-', ''), 'limit': 100})
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': UA})
-            data = json.load(urllib.request.urlopen(req, timeout=15))
+            data = scoreboard(date, UA, timeout=15)  # tries each ESPN host in turn
         except Exception as exc:
             print('live_unavailable', str(exc)[:200]); continue
         fixtures = c.execute(f'SELECT id,home,away FROM fixtures WHERE substr(kickoff_utc,1,10)=? AND {LIVE_WINDOW}', (date,)).fetchall()
