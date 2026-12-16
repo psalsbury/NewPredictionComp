@@ -97,3 +97,8 @@ a.periodbararrow:hover{background:var(--ink-2,#1b2c3b)}
 .habits table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;table-layout:fixed}
 .habits th,.habits td{text-align:right;padding:6px 4px;border-bottom:1px solid rgba(160,180,200,.15)}
 .habits th:first-child,.habits td:first-child{text-align:left;width:48%}
+
+/* Jump buttons at the top of the Performance tab */
+.perfjumps{display:flex;gap:8px;margin:0 0 14px}
+.perfjumps button{flex:1;min-height:40px;margin:0;padding:6px 8px;border:1px solid var(--line,#253043);border-radius:10px;background:transparent;color:var(--text,#eef2f7);font:600 14px var(--font,system-ui);box-shadow:none;cursor:pointer}
+.seasonrace,.habits,.yourtable{scroll-margin-top:84px}

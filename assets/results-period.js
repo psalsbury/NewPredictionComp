@@ -55,3 +55,10 @@
  const hit=e.target.closest&&e.target.closest('.sghit');if(!hit)return;const box=hit.closest('.seasonrace');
  box.querySelector('.sgread').textContent=hit.dataset.text;const line=box.querySelector('.sgcursor');line.hidden=false;line.style.left=hit.dataset.x+'%';
 }));
+
+// Performance tab jump buttons (delegated, so they survive period changes).
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-jump]');if(!b)return;
+ const panel=b.closest('.perfjumps').parentNode,target=panel.querySelector('.'+b.dataset.jump);
+ if(target)target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+});

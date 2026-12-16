@@ -136,7 +136,16 @@ function renderHabits(?array $h):void{
   echo '</tbody></table>';}
  echo '<p class="performancenote">This season, from the '.$h['n'].' finished matches you predicted. Joker doubles are not counted. A club needs 4 of your predictions to be ranked.</p></section>';
 }
+// Buttons that scroll to the season sections; only for sections this player will actually see.
+function renderPerformanceJumps(array $s):void{
+ $links=array_filter(['seasonrace'=>!empty($s['season'])?'Season graph':null,'habits'=>!empty($s['habits'])?'Habits':null,'yourtable'=>!empty($s['table'])?'Your table':null]);
+ if(count($links)<2)return;
+ echo '<nav class="perfjumps" aria-label="Jump to">';
+ foreach($links as $target=>$text)echo '<button type="button" data-jump="'.$target.'">'.$text.'</button>';
+ echo '</nav>';
+}
 function renderPersonalPerformance(array $s,?string $label=null):void{
+ renderPerformanceJumps($s);
  echo '<div class="performanceintro">'.htmlspecialchars($label??'Your season so far').' · Completed matches you predicted</div>';
  if(!$s['played']){renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderYourTable($s['table']??null);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
  echo '<div class="performancegrid">';

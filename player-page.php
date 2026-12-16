@@ -48,7 +48,7 @@ if($view==='results'&&$uid>0){
  // Compact period bar under the tabs; assets/results-period.js swaps the results in place (no reload, no jump).
  $picker='<section id="resultsPeriod" class="resultsperiod" aria-label="Results period">'.pc_period_bar_html($db,$seasonYear,$rp['key'],$rpHref).'</section>';
  $html=str_replace('<section id="performancePanel"',$picker.'<section id="performancePanel"',$html);
- $html=str_replace('</head>','<link rel="stylesheet" href="/assets/results-period.css?v=4"></head>',$html);
+ $html=str_replace('</head>','<link rel="stylesheet" href="/assets/results-period.css?v=5"></head>',$html);
  $oddsPeriod=['start'=>$rp['start_utc'],'end'=>$rp['end_utc']]+($rp['kind']==='gameweek'?['season'=>(int)$rp['season'],'week'=>(int)$rp['gw']]:[]);
  $oddsPanel='<section id="oddsPanel" class="performancebody" role="tabpanel" aria-labelledby="oddsTab" hidden>'.renderPersonalOddsResults(personalOddsResults($db,$uid,$seasonYear,$oddsPeriod),$rp['title']).'</section>';
  $html=str_replace('<section id="performancePanel"',$oddsPanel.'<section id="performancePanel"',$html);
@@ -60,6 +60,6 @@ if($target==='leaguesDialog')$script.='function closeLeagues(){}function openLea
 $script.='document.querySelectorAll(".playernav a").forEach(a=>a.removeAttribute("onclick"));';
 if($view==='leagues'&&($selectedLeagueId||isset($_GET['global'])))$script.='document.querySelectorAll("#leader button.leagueviewbtn").forEach(b=>{b.textContent="Manage league"});';
 $script.='</script>';
-if($view==='results'&&$uid>0)$script.='<script src="/assets/results-period.js?v=2" defer></script>';
+if($view==='results'&&$uid>0)$script.='<script src="/assets/results-period.js?v=3" defer></script>';
 $html=str_replace('</body>',$script.'</body>',$html);
 echo $html;
