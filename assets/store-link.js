@@ -7,6 +7,6 @@
   if (!main) return;
   const p = document.createElement('p');
   p.style.cssText = 'margin:12px 0;text-align:center';
-  p.innerHTML = '<a href="https://apps.apple.com/app/id6837495586" target="_blank" rel="noopener" style="display:inline-block;padding:10px 18px;border:1px solid currentColor;border-radius:999px;font-weight:700;text-decoration:none">▶ Get the iPhone app on the App Store</a>';
+  p.innerHTML = '<a href="https://apps.apple.com/app/id6837495586" target="_blank" rel="noopener" style="display:inline-block"><img src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-gb" alt="Download PredictionComp on the App Store" style="height:44px;width:auto"></a>';
   main.prepend(p);
 })();
