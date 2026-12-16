@@ -1,0 +1,10 @@
+[Unit]
+Description=PredictionComp late results email alert
+After=network-online.target
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+ExecStart=/usr/bin/python3 /opt/predictioncomp/bin/results_alert.py
+TimeoutStartSec=120
+UMask=0007

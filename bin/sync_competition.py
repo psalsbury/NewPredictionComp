@@ -39,7 +39,7 @@ def published_source(season,connection=None):
  configured=os.environ.get('PREDICTIONCOMP_PUBLISHED_URL')
  if configured:
   return configured.format(season=season,next_season=season+1,season_code=f'{season%100:02d}{(season+1)%100:02d}')
- with sqlite3.connect(DB) as db:
+ with sqlite3.connect(DB,timeout=30) as db:
   row=db.execute('SELECT value FROM sync_meta WHERE key=?',(f'published_fixture_source:{season}',)).fetchone()
   if row:return row[0]
  request=urllib.request.Request('https://www.premierleague.com/en/news',headers={'User-Agent':'PredictionComp fixture sync'})
@@ -178,7 +178,7 @@ def score(c):
    pts=score_points(ph,pa,h,a,bool(jk))
    c.execute('UPDATE predictions SET points=? WHERE id=? AND points IS NOT ?',(pts,pid,pts))  # skip unchanged rows (avoids rewriting every row + index each run)
 def run_sync():
- c=sqlite3.connect(DB)
+ c=sqlite3.connect(DB,timeout=30)
  c.execute("CREATE TABLE IF NOT EXISTS sync_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  last=c.execute("SELECT value FROM sync_meta WHERE key='upcoming_sync'").fetchone()
  hourly=True
@@ -271,7 +271,7 @@ def run_sync():
  print('upcoming_refreshed',up,'official_round_seeded',seeded,'results_polled',polled,'csv_results_updated',results)
 
 def report_snapshot():
- with sqlite3.connect(DB) as db:
+ with sqlite3.connect(DB,timeout=30) as db:
   return ({r[0]:r[1:] for r in db.execute('SELECT id,home,away,kickoff_utc,status,home_score,away_score FROM fixtures')},dict(db.execute('SELECT id,points FROM predictions')))
 def daily_report(before,after,log,error=None):
  old,old_points=before;new,new_points=after
@@ -298,7 +298,7 @@ def daily_report(before,after,log,error=None):
  print('daily_report_queued pete@salsbury.co.uk')
 if __name__=='__main__':
  now=datetime.now(ZoneInfo('Europe/London'));season=now.year if now.month>=7 else now.year-1
- with sqlite3.connect(DB) as db:
+ with sqlite3.connect(DB,timeout=30) as db:
   db.execute("CREATE TABLE IF NOT EXISTS sync_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   last=db.execute('SELECT value FROM sync_meta WHERE key=?',(f'season_refresh_attempt:{season}',)).fetchone()
  report_due=now.hour>=2 and (not last or last[0]!=now.date().isoformat())
@@ -314,7 +314,7 @@ if __name__=='__main__':
   if report_due:
    after=report_snapshot();old,old_points=before;new,new_points=after
    summary={'finished_at':datetime.now(timezone.utc).isoformat(),'status':'Failed' if error else ('Completed with source warnings' if 'unavailable' in output.getvalue() else 'Completed'),'added':len(set(new)-set(old)),'changed':sum(new[fid]!=old[fid] for fid in set(new)&set(old)),'points_changed':sum(old_points.get(pid)!=value for pid,value in new_points.items()),'total_fixtures':len(new),'details':output.getvalue(),'error':error}
-   with sqlite3.connect(DB) as report_db:
+   with sqlite3.connect(DB,timeout=30) as report_db:
     report_db.execute("INSERT INTO sync_meta(key,value) VALUES('last_daily_job',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP",(json.dumps(summary),))
    try: daily_report(before,after,output.getvalue(),error)
    except Exception as mail_error: print('daily_report_failed',str(mail_error))

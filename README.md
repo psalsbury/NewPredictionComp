@@ -28,6 +28,12 @@ Reminders need a confirmed email (`inc/reminders.php`). Google and email-link si
 
 Signed-in players with reminders off see a dismissible "Never miss a deadline" suggestion under the matchweek summary (dismissal is remembered in `localStorage`). Players without an email are pointed to `/account` instead.
 
+## Late results alert
+
+`bin/results_alert.py` (run by `predictioncomp-results-alert.timer` every 30 minutes as www-data) emails the owner when a match has no result 4 hours after kick-off and is not postponed or called off. It repeats daily while the result is missing and runs apart from the sync, so it still works if the sync fails. Use `--dry-run` to preview.
+
+Do not open the live database as root (including with `sqlite3 -readonly`): SQLite can then create `-wal`/`-shm` files the website cannot write. Use `sudo -u www-data`.
+
 ## Daily owner summary
 
 `bin/daily_summary.py` (installed in `/opt/predictioncomp/bin`, run by `predictioncomp-daily-summary.timer` at 08:00 UK time as www-data) emails the owner one summary of the previous UK day: new players (guest or registered, and whether guests are on the table yet), guests who came back, prediction activity and running totals. It replaces the old one-email-per-new-player alert. Quiet days send nothing. Each day is recorded in `sync_meta` (`daily_summary:<date>`) so it is never sent twice. Use `--dry-run` to preview.
