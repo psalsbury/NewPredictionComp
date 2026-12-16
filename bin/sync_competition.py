@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Sync Premier League fixtures and scores; use published round when API plan blocks 2026/27."""
-import os, sqlite3, urllib.request, urllib.parse, json, csv, io, hashlib, re, html, subprocess, contextlib, traceback
+import os, sqlite3, urllib.request, urllib.parse, json, csv, io, hashlib, re, html, contextlib, traceback
 import espn_scoreboard
-from email.message import EmailMessage
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -273,29 +272,6 @@ def run_sync():
 def report_snapshot():
  with sqlite3.connect(DB,timeout=30) as db:
   return ({r[0]:r[1:] for r in db.execute('SELECT id,home,away,kickoff_utc,status,home_score,away_score FROM fixtures')},dict(db.execute('SELECT id,points FROM predictions')))
-def daily_report(before,after,log,error=None):
- old,old_points=before;new,new_points=after
- added=set(new)-set(old);changed={fid for fid in set(new)&set(old) if new[fid]!=old[fid]}
- lines=['PredictionComp daily fixture job',datetime.now(ZoneInfo('Europe/London')).strftime('%d %b %Y %H:%M UK'),'',
- 'Outcome: '+('FAILED' if error else ('Completed with source warnings' if 'unavailable' in log else 'Completed')),
- f'Fixtures added: {len(added)}',f'Existing fixtures changed: {len(changed)}',
- f'Prediction point values changed: {sum(old_points.get(pid)!=value for pid,value in new_points.items())}',
- f'Total fixtures in database: {len(new)}']
- if added or changed:
-  lines+=['','Fixture changes (UK time):']
-  for fid in sorted(added|changed):
-   row=new[fid];dt=datetime.fromisoformat(row[2].replace('Z','+00:00')).replace(tzinfo=timezone.utc).astimezone(ZoneInfo('Europe/London'))
-   lines.append(f'{"Added" if fid in added else "Updated"}: {row[0]} v {row[1]} — {dt:%d %b %Y %H:%M}; status {row[3]}')
- lines+=['','Source/run details:',log.strip() or 'No output.']
- if error: lines+=['','Failure details:',error]
- lines+=['','https://predictioncomp.com/']
- message=EmailMessage()
- message['From']='PredictionComp <admin@clubdailyfive.com>'
- message['To']='pete@salsbury.co.uk'
- message['Subject']='PredictionComp daily fixtures — '+('FAILED — ' if error else '')+datetime.now(ZoneInfo('Europe/London')).strftime('%d %b %Y')
- message.set_content(chr(10).join(lines))
- subprocess.run(['/usr/sbin/sendmail','-t','-oi'],input=message.as_bytes(),check=True,timeout=30)
- print('daily_report_queued pete@salsbury.co.uk')
 if __name__=='__main__':
  now=datetime.now(ZoneInfo('Europe/London'));season=now.year if now.month>=7 else now.year-1
  with sqlite3.connect(DB,timeout=30) as db:
@@ -316,6 +292,4 @@ if __name__=='__main__':
    summary={'finished_at':datetime.now(timezone.utc).isoformat(),'status':'Failed' if error else ('Completed with source warnings' if 'unavailable' in output.getvalue() else 'Completed'),'added':len(set(new)-set(old)),'changed':sum(new[fid]!=old[fid] for fid in set(new)&set(old)),'points_changed':sum(old_points.get(pid)!=value for pid,value in new_points.items()),'total_fixtures':len(new),'details':output.getvalue(),'error':error}
    with sqlite3.connect(DB,timeout=30) as report_db:
     report_db.execute("INSERT INTO sync_meta(key,value) VALUES('last_daily_job',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP",(json.dumps(summary),))
-   try: daily_report(before,after,output.getvalue(),error)
-   except Exception as mail_error: print('daily_report_failed',str(mail_error))
  if error: raise RuntimeError(error)
