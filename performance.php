@@ -24,6 +24,7 @@ function personalPerformance(PDO $db,int $uid,int $year,?array $period=null):arr
  }}
  $stats['season']=seasonVsSim1($db,$uid,$year);
  $stats['table']=yourTable($db,$uid,$year);
+ $stats['habits']=predictionHabits($db,$uid,$year);
  $stats['accuracy']=$stats['played']?round(100*$stats['correct']/$stats['played']):0;return $stats;
 }
 // Running season totals, gameweek by gameweek: the player against the SIM1 average on the same matches.
@@ -97,13 +98,51 @@ function renderYourTable(?array $t):void{
  echo '</tbody></table><p class="performancenote">Uses your score for the '.$t['used'].' of '.$t['matches'].' finished matches you predicted, and the real result for the rest. ▲ means you have the club higher than it really is.</p></section>';
 }
 function pcPlace(int $n):string{return $n.(($n%100>=11&&$n%100<=13)?'th':(['st','nd','rd'][($n%10)-1]??'th'));}
+// The player's prediction habits this season, from finished matches they predicted.
+function predictionHabits(PDO $db,int $uid,int $year):?array{
+ require_once dirname(__FILE__).'/clubs.php';
+ $q=$db->prepare("SELECT f.home,f.away,f.home_score ah,f.away_score aa,p.home_score ph,p.away_score pa FROM predictions p JOIN fixtures f ON f.id=p.fixture_id WHERE p.user_id=? AND f.status='FT' AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)");
+ $q->execute([$uid,$year.'-07-01T00:00:00Z',($year+1).'-07-01T00:00:00Z']);
+ $n=0;$scores=[];$picked=[0,0,0];$happened=[0,0,0];$goals=0;$real=0;$clubs=[];
+ $side=fn($h,$a)=>$h>$a?0:($h===$a?1:2);
+ foreach($q as $r){$ph=(int)$r['ph'];$pa=(int)$r['pa'];$ah=(int)$r['ah'];$aa=(int)$r['aa'];$n++;
+  $k=$ph.'–'.$pa;$scores[$k]??=['score'=>$k,'used'=>0,'hit'=>0];$scores[$k]['used']++;if($ph===$ah&&$pa===$aa)$scores[$k]['hit']++;
+  $picked[$side($ph,$pa)]++;$happened[$side($ah,$aa)]++;$goals+=$ph+$pa;$real+=$ah+$aa;
+  $pts=predictionPoints($ph,$pa,$ah,$aa);
+  foreach([$r['home'],$r['away']] as $name){$c=pcClubName($name,$db);$clubs[$c]??=['club'=>$c,'n'=>0,'right'=>0,'pts'=>0];$clubs[$c]['n']++;$clubs[$c]['right']+=(int)($pts>0);$clubs[$c]['pts']+=$pts;}
+ }
+ if(!$n)return null;
+ $scores=array_values($scores);usort($scores,fn($a,$b)=>[$b['used'],$b['hit'],$a['score']]<=>[$a['used'],$a['hit'],$b['score']]);
+ // A club needs a few matches before it can count as your best or worst.
+ $ranked=array_values(array_filter($clubs,fn($c)=>$c['n']>=4));
+ usort($ranked,fn($a,$b)=>[$b['right']/$b['n'],$b['pts']/$b['n'],$a['club']]<=>[$a['right']/$a['n'],$a['pts']/$a['n'],$b['club']]);
+ $take=min(3,intdiv(count($ranked),2));
+ return ['n'=>$n,'scores'=>array_slice($scores,0,5),'picked'=>$picked,'happened'=>$happened,'goals'=>$goals/$n,'realGoals'=>$real/$n,
+  'best'=>array_slice($ranked,0,$take),'worst'=>$take?array_reverse(array_slice($ranked,-$take)):[]];
+}
+function renderHabits(?array $h):void{
+ if(!$h)return;$e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');$pc=fn($v)=>(int)round(100*$v/$h['n']);
+ echo '<section class="performancepanel habits"><h3>Your prediction habits</h3>';
+ if($h['n']<10){echo '<p>These appear once 10 matches you predicted have finished. You have '.$h['n'].' so far.</p></section>';return;}
+ echo '<h4>Favourite scores</h4><table><thead><tr><th>You picked</th><th>Times</th><th>Came in</th></tr></thead><tbody>';
+ foreach($h['scores'] as $s)echo '<tr><td>'.$e($s['score']).'</td><td>'.$s['used'].'</td><td>'.$s['hit'].'</td></tr>';
+ echo '</tbody></table><h4>Home, draw or away</h4><table><thead><tr><th>Result</th><th>You picked</th><th>It happened</th></tr></thead><tbody>';
+ foreach(['Home win','Draw','Away win'] as $i=>$label)echo '<tr><td>'.$label.'</td><td>'.$pc($h['picked'][$i]).'%</td><td>'.$pc($h['happened'][$i]).'%</td></tr>';
+ echo '<tr><td>Goals per match</td><td>'.number_format($h['goals'],1).'</td><td>'.number_format($h['realGoals'],1).'</td></tr></tbody></table>';
+ foreach(['best'=>'Clubs you read best','worst'=>'Clubs you read worst'] as $key=>$title){
+  if(!$h[$key])continue;
+  echo '<h4>'.$title.'</h4><table><thead><tr><th>Club</th><th>Right result</th><th>Points</th></tr></thead><tbody>';
+  foreach($h[$key] as $c)echo '<tr><td>'.$e($c['club']).'</td><td>'.$c['right'].' of '.$c['n'].'</td><td>'.$c['pts'].'</td></tr>';
+  echo '</tbody></table>';}
+ echo '<p class="performancenote">This season, from the '.$h['n'].' finished matches you predicted. Joker doubles are not counted. A club needs 4 of your predictions to be ranked.</p></section>';
+}
 function renderPersonalPerformance(array $s,?string $label=null):void{
  echo '<div class="performanceintro">'.htmlspecialchars($label??'Your season so far').' · Completed matches you predicted</div>';
- if(!$s['played']){renderSeasonRace($s['season']??[]);renderYourTable($s['table']??null);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
+ if(!$s['played']){renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderYourTable($s['table']??null);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
  echo '<div class="performancegrid">';
  foreach([[$s['points'],'Points'],[$s['exact'].' / '.$s['played'],'Exact scores'],[$s['correct'].' / '.$s['played'],'Correct results'],[$s['accuracy'].'%','Result accuracy']] as [$value,$label])echo '<div><strong>'.htmlspecialchars((string)$value).'</strong><span>'.$label.'</span></div>';
  echo '</div><p class="performancenote">Correct results include exact scores. '.$s['resultOnly'].' earned 3 points for the result without the exact score.</p>';
- renderSeasonRace($s['season']??[]);renderYourTable($s['table']??null);
+ renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderYourTable($s['table']??null);
  $sim=$s['sim'];echo '<section class="performancepanel"><h3>Beat SIM1</h3>';
  if(!$sim['compared'])echo '<p>No completed matches with both your prediction and SIM1 predictions yet.</p>';
  else {echo '<div class="simheadline"><strong>'.round(100*$sim['wins']/$sim['compared']).'%</strong><span>beat the SIM1 average</span></div><p>'.$sim['wins'].' wins · '.$sim['ties'].' ties · '.$sim['losses'].' losses across '.$sim['compared'].' matches.</p>';}

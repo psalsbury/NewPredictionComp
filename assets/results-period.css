@@ -91,3 +91,9 @@ a.periodbararrow:hover{background:var(--ink-2,#1b2c3b)}
 .yourtable .ytup{color:var(--green,#46cf8f)}
 .yourtable .ytdown{color:var(--red,#f0707e)}
 .yourtable .ytsame{opacity:.6}
+
+/* Prediction habits */
+.habits h4{margin:18px 0 6px;font-size:14px}
+.habits table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;table-layout:fixed}
+.habits th,.habits td{text-align:right;padding:6px 4px;border-bottom:1px solid rgba(160,180,200,.15)}
+.habits th:first-child,.habits td:first-child{text-align:left;width:48%}
