@@ -26,7 +26,7 @@ if($pendingInviteName&&$uid>0&&!isset($_GET['api'])&&!isset($_GET['auth'])&&!iss
   .'<link rel="stylesheet" href="/assets/home.css?v=5"><link rel="stylesheet" href="/assets/theme.css?v=20261019"><link rel="stylesheet" href="/assets/responsive.css?v=20261030">'
   .'<style>.signinconfirm{max-width:460px;margin:12vh auto 0;padding:28px 26px}.signinconfirm h1{font-size:26px;margin:0 0 10px;overflow-wrap:anywhere}.signinconfirm p{line-height:1.5}.signinconfirm .btn{width:100%;margin-top:8px}.signinconfirm .cancel{display:block;width:100%;margin-top:14px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}</style></head><body>'
   .'<main class="standalonepanel signinconfirm"><div class="sectionlabel">LEAGUE INVITE</div><h1>Join '.$e($pendingInviteName).'?</h1>'
-  .'<p>You are playing as <strong>'.$e($user['display_name']).'</strong>. Other members will see your name, points and past predictions.</p>'
+  .'<p>You are playing as <strong>'.$e($user['display_name']).'</strong>. Other members of the league will see your name and points.</p>'
   .'<form method="post" action="/?invite='.rawurlencode($code).'"><input type="hidden" name="csrf" value="'.$e(pc_csrf_token()).'">'
   .'<button type="submit" class="btn" name="answer" value="join">Join league</button><button type="submit" class="cancel" name="answer" value="no">No thanks</button></form></main></body></html>';
  exit;
