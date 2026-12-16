@@ -113,3 +113,13 @@ a.periodbararrow:hover{background:var(--ink-2,#1b2c3b)}
 .perfjumps{flex-wrap:wrap}
 .perfjumps button{flex:1 1 40%}
 .whatif{scroll-margin-top:84px}
+
+/* Season records */
+.records dl{margin:0}
+.records dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(160,180,200,.15)}
+.records dt{font-size:13px;opacity:.75;flex:0 0 42%}
+.records dd{margin:0;text-align:right;flex:1}
+.records dd strong{display:block;font-size:18px}
+.records dd span{display:block;font-size:12px;opacity:.75;margin-top:2px}
+.records{scroll-margin-top:84px}
+.perfjumps button{flex:1 1 28%}

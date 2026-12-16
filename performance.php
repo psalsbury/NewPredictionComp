@@ -26,6 +26,7 @@ function personalPerformance(PDO $db,int $uid,int $year,?array $period=null):arr
  $stats['table']=yourTable($db,$uid,$year);
  $stats['habits']=predictionHabits($db,$uid,$year);
  $stats['whatif']=whatIf($db,$uid,$year);
+ $stats['records']=seasonRecords($db,$uid,$year);
  $stats['accuracy']=$stats['played']?round(100*$stats['correct']/$stats['played']):0;return $stats;
 }
 // Running season totals, gameweek by gameweek: the player against the SIM1 average on the same matches.
@@ -171,9 +172,42 @@ function renderWhatIf(?array $w):void{
   echo '<tr class="'.$cls.'"><td>'.$e($x['label']).'</td><td>'.$x['n'].'</td><td><b>'.$num($x['them']).'</b></td><td>'.$x['you'].'</td></tr>';}
  echo '</tbody></table><p class="performancenote">Green rows are ones you beat; red rows beat you. Each row counts only matches you predicted. The crowd needs two other players, and the bookies’ pick needs stored prices, so those rows can cover fewer matches. No jokers.</p></section>';
 }
+// The player's season records, from finished matches they predicted. Points are raw 5/3/0.
+function seasonRecords(PDO $db,int $uid,int $year):?array{
+ require_once __DIR__.'/inc/recap.php';
+ $q=$db->prepare("SELECT f.id,f.home,f.away,f.kickoff_utc,f.home_score ah,f.away_score aa,p.home_score,p.away_score,g.gameweek,o.home price_home,o.draw price_draw,o.away price_away,o.observed_at,o.fetched_at
+  FROM predictions p JOIN fixtures f ON f.id=p.fixture_id LEFT JOIN fixture_gameweeks g ON g.fixture_id=f.id LEFT JOIN fixture_odds o ON o.fixture_id=f.id
+  WHERE p.user_id=? AND f.status='FT' AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?) ORDER BY julianday(f.kickoff_utc),f.id");
+ $q->execute([$uid,$year.'-07-01T00:00:00Z',($year+1).'-07-01T00:00:00Z']);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+ if(!$rows)return null;
+ $exactPrices=pcScorePrices($db,array_column($rows,'id'));
+ $weeks=[];$run=0;$bestRun=0;$exactRun=0;$bestExactRun=0;$bold=null;$long=null;
+ foreach($rows as $r){$ph=(int)$r['home_score'];$pa=(int)$r['away_score'];$h=(int)$r['ah'];$a=(int)$r['aa'];$pts=predictionPoints($ph,$pa,$h,$a);
+  if($r['gameweek']!==null){$g=(int)$r['gameweek'];$weeks[$g]??=['gw'=>$g,'pts'=>0,'right'=>0,'n'=>0];$weeks[$g]['pts']+=$pts;$weeks[$g]['right']+=(int)($pts>0);$weeks[$g]['n']++;}
+  $run=$pts>0?$run+1:0;$bestRun=max($bestRun,$run);$exactRun=$pts===5?$exactRun+1:0;$bestExactRun=max($bestExactRun,$exactRun);
+  $match=pcClubName($r['home'],$db).' '.$h.'–'.$a.' '.pcClubName($r['away'],$db);
+  if($pts>0){$p=recapPrice($r);if($p!==null&&($bold===null||$p>$bold['price']))$bold=['price'=>$p,'match'=>$match,'pick'=>$ph.'–'.$pa];}
+  if($pts===5){$p=$exactPrices[(int)$r['id']][$ph.'-'.$pa]??null;if($p!==null&&($long===null||$p>$long['price']))$long=['price'=>$p,'match'=>$match];}
+ }
+ // Most points in a gameweek; the later week wins a tie.
+ $best=null;foreach($weeks as $w)if($best===null||$w['pts']>$best['pts']||($w['pts']===$best['pts']&&$w['gw']>$best['gw']))$best=$w;
+ return ['best'=>$best,'run'=>$bestRun,'current'=>$run,'exactRun'=>$bestExactRun,'bold'=>$bold,'long'=>$long];
+}
+function renderRecords(?array $r):void{
+ if(!$r)return;$e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');$odds=fn($v)=>rtrim(rtrim(number_format((float)$v,2),'0'),'.');
+ $items=[];
+ if($r['best'])$items[]=['Best gameweek',$r['best']['pts'].' points','Gameweek '.$r['best']['gw'].' · '.$r['best']['right'].' of '.$r['best']['n'].' results right'];
+ $items[]=['Longest correct run',$r['run'].' in a row',$r['current']>0?'Your current run is '.$r['current'].'.':'Your current run is over.'];
+ if($r['exactRun']>1)$items[]=['Exact scores in a row',(string)$r['exactRun'],''];
+ if($r['bold'])$items[]=['Boldest correct call','Odds '.$odds($r['bold']['price']),$r['bold']['match'].' (you said '.$r['bold']['pick'].')'];
+ if($r['long'])$items[]=['Longest-odds exact score','Odds '.$odds($r['long']['price']),$r['long']['match']];
+ echo '<section class="performancepanel records"><h3>Your records</h3><dl>';
+ foreach($items as [$label,$value,$detail])echo '<div><dt>'.$e($label).'</dt><dd><strong>'.$e($value).'</strong>'.($detail!==''?'<span>'.$e($detail).'</span>':'').'</dd></div>';
+ echo '</dl><p class="performancenote">This season, from matches you predicted. No jokers. Odds are decimal, taken before kick-off, and cover only matches with stored prices.</p></section>';
+}
 // Buttons that scroll to the season sections; only for sections this player will actually see.
 function renderPerformanceJumps(array $s):void{
- $links=array_filter(['seasonrace'=>!empty($s['season'])?'Season graph':null,'habits'=>!empty($s['habits'])?'Habits':null,'whatif'=>!empty($s['whatif'])?'What if':null,'yourtable'=>!empty($s['table'])?'Your table':null]);
+ $links=array_filter(['seasonrace'=>!empty($s['season'])?'Season graph':null,'habits'=>!empty($s['habits'])?'Habits':null,'whatif'=>!empty($s['whatif'])?'What if':null,'records'=>!empty($s['records'])?'Records':null,'yourtable'=>!empty($s['table'])?'Your table':null]);
  if(count($links)<2)return;
  echo '<nav class="perfjumps" aria-label="Jump to">';
  foreach($links as $target=>$text)echo '<button type="button" data-jump="'.$target.'">'.$text.'</button>';
@@ -182,11 +216,11 @@ function renderPerformanceJumps(array $s):void{
 function renderPersonalPerformance(array $s,?string $label=null):void{
  renderPerformanceJumps($s);
  echo '<div class="performanceintro">'.htmlspecialchars($label??'Your season so far').' · Completed matches you predicted</div>';
- if(!$s['played']){renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderYourTable($s['table']??null);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
+ if(!$s['played']){renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderRecords($s['records']??null);renderYourTable($s['table']??null);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
  echo '<div class="performancegrid">';
  foreach([[$s['points'],'Points'],[$s['exact'].' / '.$s['played'],'Exact scores'],[$s['correct'].' / '.$s['played'],'Correct results'],[$s['accuracy'].'%','Result accuracy']] as [$value,$label])echo '<div><strong>'.htmlspecialchars((string)$value).'</strong><span>'.$label.'</span></div>';
  echo '</div><p class="performancenote">Correct results include exact scores. '.$s['resultOnly'].' earned 3 points for the result without the exact score.</p>';
- renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderYourTable($s['table']??null);
+ renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderRecords($s['records']??null);renderYourTable($s['table']??null);
  $sim=$s['sim'];echo '<section class="performancepanel"><h3>Beat SIM1</h3>';
  if(!$sim['compared'])echo '<p>No completed matches with both your prediction and SIM1 predictions yet.</p>';
  else {echo '<div class="simheadline"><strong>'.round(100*$sim['wins']/$sim['compared']).'%</strong><span>beat the SIM1 average</span></div><p>'.$sim['wins'].' wins · '.$sim['ties'].' ties · '.$sim['losses'].' losses across '.$sim['compared'].' matches.</p>';}
