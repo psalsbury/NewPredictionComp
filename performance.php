@@ -45,7 +45,7 @@ function seasonVsSim1(PDO $db,int $uid,int $year):array{
 function renderSeasonRace(array $w):void{
  if(!$w)return;
  $n=count($w);$last=$w[$n-1];$gap=round($last['you']-$last['sim'],1);$num=fn($v)=>rtrim(rtrim(number_format((float)$v,1),'0'),'.');
- $summary=$gap>0?'You are '.$num($gap).' points ahead of SIM1.':($gap<0?'You are '.$num(-$gap).' points behind SIM1.':'You are level with SIM1.');
+ $summary=$gap>0?'You are '.$num($gap).($num($gap)==='1'?' point':' points').' ahead of SIM1.':($gap<0?'You are '.$num(-$gap).($num(-$gap)==='1'?' point':' points').' behind SIM1.':'You are level with SIM1.');
  echo '<section class="performancepanel seasonrace"><h3>Season race: you v SIM1</h3><p class="sgsummary">'.$summary.'</p>';
  echo '<div class="sglegend"><span><i class="sgyou"></i>You <b>'.$last['you'].'</b></span><span><i class="sgsim"></i>SIM1 average <b>'.$num($last['sim']).'</b></span></div>';
  if($n>1){
