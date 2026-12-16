@@ -10,8 +10,26 @@ if(isset($_GET['invite'])){
 if(!$pendingInviteName&&!empty($_SESSION['pending_league_code'])){
  $s=$db->prepare('SELECT name FROM leagues WHERE code=?');$s->execute([(string)$_SESSION['pending_league_code']]);$pendingInviteName=$s->fetchColumn()?:null;
 }
-if($pendingInviteName&&$uid>0&&!isset($_GET['api'])){
- $s=$db->prepare('SELECT id FROM leagues WHERE code=?');$s->execute([$_SESSION['pending_league_code']]);$joinedId=(int)$s->fetchColumn();pc_join_pending($db,(string)$user['token']);header('Location: /?joined_league=1&league='.$joinedId.'#predict');exit;
+if($pendingInviteName&&$uid>0&&!isset($_GET['api'])&&!isset($_GET['auth'])&&!isset($_GET['login_token'])&&!isset($_GET['verify_email'])){
+ // A signed-in player is asked first: opening an invite link never joins a league by itself.
+ $code=(string)$_SESSION['pending_league_code'];
+ $s=$db->prepare('SELECT id FROM leagues WHERE code=?');$s->execute([$code]);$joinedId=(int)$s->fetchColumn();
+ $s=$db->prepare('SELECT 1 FROM league_members WHERE league_id=? AND user_id=?');$s->execute([$joinedId,$uid]);
+ if($s->fetchColumn()){unset($_SESSION['pending_league_code']);header('Location: /?league='.$joinedId.'#predict');exit;}
+ if($_SERVER['REQUEST_METHOD']==='POST'&&pc_csrf_ok($_POST)){
+  if(($_POST['answer']??'')==='join'){pc_join_pending($db,(string)$user['token']);unset($_SESSION['just_joined_league_id']);header('Location: /?joined_league=1&league='.$joinedId.'#predict');exit;}
+  unset($_SESSION['pending_league_code']);header('Location: /');exit;
+ }
+ $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
+ header('Cache-Control: no-store');header('X-Robots-Tag: noindex');
+ echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Join a league | PredictionComp</title><meta name="robots" content="noindex">'
+  .'<link rel="stylesheet" href="/assets/home.css?v=5"><link rel="stylesheet" href="/assets/theme.css?v=20261019"><link rel="stylesheet" href="/assets/responsive.css?v=20261030">'
+  .'<style>.signinconfirm{max-width:460px;margin:12vh auto 0;padding:28px 26px}.signinconfirm h1{font-size:26px;margin:0 0 10px;overflow-wrap:anywhere}.signinconfirm p{line-height:1.5}.signinconfirm .btn{width:100%;margin-top:8px}.signinconfirm .cancel{display:block;width:100%;margin-top:14px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}</style></head><body>'
+  .'<main class="standalonepanel signinconfirm"><div class="sectionlabel">LEAGUE INVITE</div><h1>Join '.$e($pendingInviteName).'?</h1>'
+  .'<p>You are playing as <strong>'.$e($user['display_name']).'</strong>. Other members will see your name, points and past predictions.</p>'
+  .'<form method="post" action="/?invite='.rawurlencode($code).'"><input type="hidden" name="csrf" value="'.$e(pc_csrf_token()).'">'
+  .'<button type="submit" class="btn" name="answer" value="join">Join league</button><button type="submit" class="cancel" name="answer" value="no">No thanks</button></form></main></body></html>';
+ exit;
 }
 if(isset($_GET['verify_email']))pc_verify_email_route($db);
 if(($_GET['auth']??'')==='logout'){

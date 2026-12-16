@@ -170,6 +170,8 @@ def scoreboard_results(c):
  return updated
 
 def score(c):
+ # A match that is no longer a finished result (postponed, abandoned, voided) loses any points already given.
+ c.execute("UPDATE predictions SET points=NULL WHERE points IS NOT NULL AND fixture_id IN (SELECT id FROM fixtures WHERE COALESCE(status,'NS') NOT IN ('FT','AET','PEN') OR home_score IS NULL OR away_score IS NULL)")
  # predictions.points = competition points (a joker doubles the match); see bin/scoring.py
  joker='joker' if any(r[1]=='joker' for r in c.execute('PRAGMA table_info(predictions)')) else '0'
  for fid,h,a in c.execute("SELECT id,home_score,away_score FROM fixtures WHERE status IN ('FT','AET','PEN') AND home_score IS NOT NULL AND away_score IS NOT NULL").fetchall():
