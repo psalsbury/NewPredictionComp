@@ -48,7 +48,7 @@ if($view==='results'&&$uid>0){
  // Compact period bar under the tabs; assets/results-period.js swaps the results in place (no reload, no jump).
  $picker='<section id="resultsPeriod" class="resultsperiod" aria-label="Results period">'.pc_period_bar_html($db,$seasonYear,$rp['key'],$rpHref).'</section>';
  $html=str_replace('<section id="performancePanel"',$picker.'<section id="performancePanel"',$html);
- $html=str_replace('</head>','<link rel="stylesheet" href="/assets/results-period.css?v=2"></head>',$html);
+ $html=str_replace('</head>','<link rel="stylesheet" href="/assets/results-period.css?v=3"></head>',$html);
  $oddsPeriod=['start'=>$rp['start_utc'],'end'=>$rp['end_utc']]+($rp['kind']==='gameweek'?['season'=>(int)$rp['season'],'week'=>(int)$rp['gw']]:[]);
  $oddsPanel='<section id="oddsPanel" class="performancebody" role="tabpanel" aria-labelledby="oddsTab" hidden>'.renderPersonalOddsResults(personalOddsResults($db,$uid,$seasonYear,$oddsPeriod),$rp['title']).'</section>';
  $html=str_replace('<section id="performancePanel"',$oddsPanel.'<section id="performancePanel"',$html);

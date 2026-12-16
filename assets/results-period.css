@@ -81,3 +81,13 @@ a.periodbararrow:hover{background:var(--ink-2,#1b2c3b)}
 .sgtable table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .sgtable th,.sgtable td{text-align:right;padding:5px 4px;border-bottom:1px solid rgba(160,180,200,.15)}
 .sgtable th:first-child,.sgtable td:first-child{text-align:left}
+
+/* Your Premier League table */
+.yourtable table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.yourtable th,.yourtable td{text-align:right;padding:6px 4px;border-bottom:1px solid rgba(160,180,200,.15)}
+.yourtable th:first-child,.yourtable td:first-child{text-align:left;width:2em}
+.yourtable th:nth-child(2),.yourtable td.ytclub{text-align:left}
+.yourtable small{margin-left:4px;font-size:11px;white-space:nowrap}
+.yourtable .ytup{color:var(--green,#46cf8f)}
+.yourtable .ytdown{color:var(--red,#f0707e)}
+.yourtable .ytsame{opacity:.6}

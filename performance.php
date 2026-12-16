@@ -23,6 +23,7 @@ function personalPerformance(PDO $db,int $uid,int $year,?array $period=null):arr
  $stats['sim']['compared']++;$stats['sim'][$pts*$n>$sum?'wins':($pts*$n===$sum?'ties':'losses')]++;
  }}
  $stats['season']=seasonVsSim1($db,$uid,$year);
+ $stats['table']=yourTable($db,$uid,$year);
  $stats['accuracy']=$stats['played']?round(100*$stats['correct']/$stats['played']):0;return $stats;
 }
 // Running season totals, gameweek by gameweek: the player against the SIM1 average on the same matches.
@@ -70,13 +71,39 @@ function renderSeasonRace(array $w):void{
  }else echo '<p>The graph appears once you have results from two gameweeks.</p>';
  echo '<p class="performancenote">The whole season, counting only matches you predicted. SIM1 is the average of the five expert bots. Joker doubles are left out on both sides.</p></section>';
 }
+// "Your Premier League": the real table with the player's scores in place of the results they predicted.
+function yourTable(PDO $db,int $uid,int $year):?array{
+ require_once __DIR__.'/standings.php';
+ $start=$year.'-07-01T00:00:00Z';$end=($year+1).'-07-01T00:00:00Z';
+ $q=$db->prepare("SELECT f.id,p.home_score,p.away_score FROM predictions p JOIN fixtures f ON f.id=p.fixture_id WHERE p.user_id=? AND f.status='FT' AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)");
+ $q->execute([$uid,$start,$end]);$mine=[];foreach($q as $r)$mine[(int)$r['id']]=[(int)$r['home_score'],(int)$r['away_score']];
+ if(!$mine)return null;
+ $real=leagueStandings($db,$start,$end);$yours=leagueStandings($db,$start,$end,$mine);
+ $actual=[];foreach($real['rows'] as $r)$actual[$r['team']]=$r;
+ $rows=[];foreach($yours['rows'] as $r)$rows[]=['team'=>$r['team'],'pos'=>$r['position'],'pts'=>$r['pts'],'real'=>$actual[$r['team']]['position'],'realPts'=>$actual[$r['team']]['pts']];
+ return ['rows'=>$rows,'used'=>count($mine),'matches'=>$real['matches']];
+}
+function renderYourTable(?array $t):void{
+ if(!$t)return;$e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
+ $right=count(array_filter($t['rows'],fn($r)=>$r['pos']===$r['real']));
+ $off=$t['rows'];usort($off,fn($a,$b)=>abs($b['real']-$b['pos'])<=>abs($a['real']-$a['pos']));$big=$off[0];
+ echo '<section class="performancepanel yourtable"><h3>Your Premier League</h3><p>The table if your scores had come true. ';
+ echo $right.' of '.count($t['rows']).' clubs '.($right===1?'is':'are').' in the right place.';
+ if($big['real']!==$big['pos'])echo ' Biggest difference: '.$e($big['team']).', '.$e(pcPlace($big['pos'])).' in yours and '.$e(pcPlace($big['real'])).' in real life.';
+ echo '</p><table><thead><tr><th>#</th><th>Club</th><th>Pts</th><th>Real</th><th>Real pts</th></tr></thead><tbody>';
+ foreach($t['rows'] as $r){$d=$r['real']-$r['pos'];
+  $move=$d>0?'<small class="ytup" title="Higher in your table">▲'.$d.'</small>':($d<0?'<small class="ytdown" title="Lower in your table">▼'.(-$d).'</small>':'<small class="ytsame" title="Same place">=</small>');
+  echo '<tr><td>'.$r['pos'].'</td><td class="ytclub">'.$e($r['team']).' '.$move.'</td><td><b>'.$r['pts'].'</b></td><td>'.$r['real'].'</td><td>'.$r['realPts'].'</td></tr>';}
+ echo '</tbody></table><p class="performancenote">Uses your score for the '.$t['used'].' of '.$t['matches'].' finished matches you predicted, and the real result for the rest. ▲ means you have the club higher than it really is.</p></section>';
+}
+function pcPlace(int $n):string{return $n.(($n%100>=11&&$n%100<=13)?'th':(['st','nd','rd'][($n%10)-1]??'th'));}
 function renderPersonalPerformance(array $s,?string $label=null):void{
  echo '<div class="performanceintro">'.htmlspecialchars($label??'Your season so far').' · Completed matches you predicted</div>';
- if(!$s['played']){renderSeasonRace($s['season']??[]);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
+ if(!$s['played']){renderSeasonRace($s['season']??[]);renderYourTable($s['table']??null);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
  echo '<div class="performancegrid">';
  foreach([[$s['points'],'Points'],[$s['exact'].' / '.$s['played'],'Exact scores'],[$s['correct'].' / '.$s['played'],'Correct results'],[$s['accuracy'].'%','Result accuracy']] as [$value,$label])echo '<div><strong>'.htmlspecialchars((string)$value).'</strong><span>'.$label.'</span></div>';
  echo '</div><p class="performancenote">Correct results include exact scores. '.$s['resultOnly'].' earned 3 points for the result without the exact score.</p>';
- renderSeasonRace($s['season']??[]);
+ renderSeasonRace($s['season']??[]);renderYourTable($s['table']??null);
  $sim=$s['sim'];echo '<section class="performancepanel"><h3>Beat SIM1</h3>';
  if(!$sim['compared'])echo '<p>No completed matches with both your prediction and SIM1 predictions yet.</p>';
  else {echo '<div class="simheadline"><strong>'.round(100*$sim['wins']/$sim['compared']).'%</strong><span>beat the SIM1 average</span></div><p>'.$sim['wins'].' wins · '.$sim['ties'].' ties · '.$sim['losses'].' losses across '.$sim['compared'].' matches.</p>';}
