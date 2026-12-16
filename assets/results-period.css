@@ -54,3 +54,30 @@ a.periodbararrow:hover{background:var(--ink-2,#1b2c3b)}
  .standalonepanel .awardlist::-webkit-scrollbar{display:none}
  .standalonepanel .awardbadge{flex:0 0 auto;max-width:78%}
 }
+
+/* Season race graph: you v SIM1 (running totals) */
+.seasonrace{--sg-you:#3987e5;--sg-sim:#d95926}
+.seasonrace .sgsummary{margin:0 0 10px}
+.sglegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px;font-size:14px}
+.sglegend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.sglegend i.sgyou,.sgdot.sgyou{background:var(--sg-you)}
+.sglegend i.sgsim,.sgdot.sgsim{background:var(--sg-sim)}
+.sgchart{padding:6px 8px 0 34px}
+.sgplot{position:relative;height:190px}
+.sggrid{position:absolute;left:0;right:0;border-top:1px solid rgba(160,180,200,.18)}
+.sggrid span{position:absolute;right:calc(100% + 8px);top:-8px;font-size:11px;line-height:16px;opacity:.7;font-variant-numeric:tabular-nums}
+.sgplot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sgplot polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.sgplot polyline.sgyou{stroke:var(--sg-you)}
+.sgplot polyline.sgsim{stroke:var(--sg-sim)}
+.sgdot{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;box-shadow:0 0 0 2px var(--ink-2,#161e2a)}
+.sgcursor{position:absolute;top:0;bottom:0;width:1px;background:rgba(220,230,240,.5)}
+.sghits{position:absolute;inset:0}
+.sgplot button.sghit{position:absolute;top:0;bottom:0;margin:0;padding:0;min-width:0;min-height:0;background:transparent;border:0;border-radius:0;box-shadow:none;cursor:crosshair}
+.sgplot button.sghit:focus-visible{outline:1px solid var(--text,#eef2f7)}
+.sgx{display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin-top:8px}
+.sgread{min-height:2.8em;margin:10px 0 4px;font-size:14px}
+.sgtable summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.sgtable table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.sgtable th,.sgtable td{text-align:right;padding:5px 4px;border-bottom:1px solid rgba(160,180,200,.15)}
+.sgtable th:first-child,.sgtable td:first-child{text-align:left}

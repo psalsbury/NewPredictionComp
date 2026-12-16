@@ -49,3 +49,9 @@
  // Mark the first entry so Back to it reloads the panels too.
  try{history.replaceState({pcResults:1},'',location.href)}catch(e){}
 })();
+
+// Season race graph: show the tapped or hovered gameweek. Delegated, so it survives period changes.
+['pointerover','click','focusin'].forEach(type=>document.addEventListener(type,e=>{
+ const hit=e.target.closest&&e.target.closest('.sghit');if(!hit)return;const box=hit.closest('.seasonrace');
+ box.querySelector('.sgread').textContent=hit.dataset.text;const line=box.querySelector('.sgcursor');line.hidden=false;line.style.left=hit.dataset.x+'%';
+}));

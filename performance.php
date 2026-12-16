@@ -22,14 +22,61 @@ function personalPerformance(PDO $db,int $uid,int $year,?array $period=null):arr
  $sum=0;$n=count($bots[(int)$r['id']]);foreach($bots[(int)$r['id']] as $b)$sum+=predictionPoints((int)$b['home_score'],(int)$b['away_score'],$h,$a);
  $stats['sim']['compared']++;$stats['sim'][$pts*$n>$sum?'wins':($pts*$n===$sum?'ties':'losses')]++;
  }}
+ $stats['season']=seasonVsSim1($db,$uid,$year);
  $stats['accuracy']=$stats['played']?round(100*$stats['correct']/$stats['played']):0;return $stats;
+}
+// Running season totals, gameweek by gameweek: the player against the SIM1 average on the same matches.
+function seasonVsSim1(PDO $db,int $uid,int $year):array{
+ $q=$db->prepare("SELECT g.gameweek,f.id,f.home_score ah,f.away_score aa,p.home_score ph,p.away_score pa,b.home_score bh,b.away_score ba
+  FROM predictions p JOIN fixtures f ON f.id=p.fixture_id JOIN fixture_gameweeks g ON g.fixture_id=f.id
+  JOIN predictions b ON b.fixture_id=f.id AND b.user_id<>p.user_id JOIN users u ON u.id=b.user_id AND u.is_bot=1 AND u.bot_grade=1
+  WHERE p.user_id=? AND g.season=? AND f.status='FT' AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL ORDER BY g.gameweek,f.id");
+ $q->execute([$uid,$year]);$m=[];
+ foreach($q as $r){$id=(int)$r['id'];$h=(int)$r['ah'];$a=(int)$r['aa'];
+  $m[$id]??=['gw'=>(int)$r['gameweek'],'you'=>predictionPoints((int)$r['ph'],(int)$r['pa'],$h,$a),'sim'=>[]];
+  $m[$id]['sim'][]=predictionPoints((int)$r['bh'],(int)$r['ba'],$h,$a);}
+ if(!$m)return [];
+ $weeks=[];foreach($m as $x){$weeks[$x['gw']]??=[0,0.0];$weeks[$x['gw']][0]+=$x['you'];$weeks[$x['gw']][1]+=array_sum($x['sim'])/count($x['sim']);}
+ $you=0;$sim=0.0;$out=[];
+ for($gw=min(array_keys($weeks));$gw<=max(array_keys($weeks));$gw++){[$y,$s]=$weeks[$gw]??[0,0.0];$you+=$y;$sim+=$s;
+  $out[]=['gw'=>$gw,'week'=>$y,'simWeek'=>round($s,1),'you'=>$you,'sim'=>round($sim,1),'played'=>isset($weeks[$gw])];}
+ return $out;
+}
+function renderSeasonRace(array $w):void{
+ if(!$w)return;
+ $n=count($w);$last=$w[$n-1];$gap=round($last['you']-$last['sim'],1);$num=fn($v)=>rtrim(rtrim(number_format((float)$v,1),'0'),'.');
+ $summary=$gap>0?'You are '.$num($gap).' points ahead of SIM1.':($gap<0?'You are '.$num(-$gap).' points behind SIM1.':'You are level with SIM1.');
+ echo '<section class="performancepanel seasonrace"><h3>Season race: you v SIM1</h3><p class="sgsummary">'.$summary.'</p>';
+ echo '<div class="sglegend"><span><i class="sgyou"></i>You <b>'.$last['you'].'</b></span><span><i class="sgsim"></i>SIM1 average <b>'.$num($last['sim']).'</b></span></div>';
+ if($n>1){
+  $top=max(array_map(fn($p)=>max($p['you'],$p['sim']),$w));
+  $step=1;foreach([1,2,5,10,20,25,50,100,200,250,500,1000] as $step)if($step*4>=$top)break;
+  $max=$step*4;$x=fn($i)=>round(100*$i/($n-1),2);$y=fn($v)=>round(100-100*$v/$max,2);
+  $line=function(string $k)use($w,$x,$y){$p=[];foreach($w as $i=>$r)$p[]=$x($i).','.$y($r[$k]);return implode(' ',$p);};
+  echo '<div class="sgchart"><div class="sgplot">';
+  for($t=0;$t<=4;$t++)echo '<div class="sggrid" style="bottom:'.($t*25).'%"><span>'.($t*$step).'</span></div>';
+  echo '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="sgsim" points="'.$line('sim').'"/><polyline class="sgyou" points="'.$line('you').'"/></svg>';
+  echo '<div class="sgcursor" hidden></div>';
+  foreach(['sim','you'] as $k)echo '<i class="sgdot sg'.$k.'" style="left:100%;top:'.$y($last[$k]).'%"></i>';
+  echo '<div class="sghits">';
+  foreach($w as $i=>$r){$left=max(0,$x($i)-50/($n-1));$right=min(100,$x($i)+50/($n-1));
+   $text='Gameweek '.$r['gw'].': you '.$r['you'].($r['played']?' (+'.$r['week'].')':' (no picks)').', SIM1 '.$num($r['sim']).($r['played']?' (+'.$num($r['simWeek']).')':'');
+   echo '<button type="button" class="sghit" style="left:'.$left.'%;width:'.($right-$left).'%" data-x="'.$x($i).'" data-text="'.htmlspecialchars($text,ENT_QUOTES).'" aria-label="'.htmlspecialchars($text,ENT_QUOTES).'"></button>';}
+  echo '</div></div><div class="sgx"><span>GW '.$w[0]['gw'].'</span><span>GW '.$last['gw'].'</span></div></div>';
+  echo '<p class="sgread" aria-live="polite">Tap or hover on the graph to see a gameweek.</p>';
+  echo '<details class="sgtable"><summary>Show as a table</summary><table><thead><tr><th>Gameweek</th><th>You</th><th>SIM1</th><th>Your total</th><th>SIM1 total</th></tr></thead><tbody>';
+  foreach($w as $r)echo '<tr><td>'.$r['gw'].'</td><td>'.($r['played']?$r['week']:'–').'</td><td>'.($r['played']?$num($r['simWeek']):'–').'</td><td>'.$r['you'].'</td><td>'.$num($r['sim']).'</td></tr>';
+  echo '</tbody></table></details>';
+ }else echo '<p>The graph appears once you have results from two gameweeks.</p>';
+ echo '<p class="performancenote">The whole season, counting only matches you predicted. SIM1 is the average of the five expert bots. Joker doubles are left out on both sides.</p></section>';
 }
 function renderPersonalPerformance(array $s,?string $label=null):void{
  echo '<div class="performanceintro">'.htmlspecialchars($label??'Your season so far').' · Completed matches you predicted</div>';
- if(!$s['played']){echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
+ if(!$s['played']){renderSeasonRace($s['season']??[]);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
  echo '<div class="performancegrid">';
  foreach([[$s['points'],'Points'],[$s['exact'].' / '.$s['played'],'Exact scores'],[$s['correct'].' / '.$s['played'],'Correct results'],[$s['accuracy'].'%','Result accuracy']] as [$value,$label])echo '<div><strong>'.htmlspecialchars((string)$value).'</strong><span>'.$label.'</span></div>';
  echo '</div><p class="performancenote">Correct results include exact scores. '.$s['resultOnly'].' earned 3 points for the result without the exact score.</p>';
+ renderSeasonRace($s['season']??[]);
  $sim=$s['sim'];echo '<section class="performancepanel"><h3>Beat SIM1</h3>';
  if(!$sim['compared'])echo '<p>No completed matches with both your prediction and SIM1 predictions yet.</p>';
  else {echo '<div class="simheadline"><strong>'.round(100*$sim['wins']/$sim['compared']).'%</strong><span>beat the SIM1 average</span></div><p>'.$sim['wins'].' wins · '.$sim['ties'].' ties · '.$sim['losses'].' losses across '.$sim['compared'].' matches.</p>';}
