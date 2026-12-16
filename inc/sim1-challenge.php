@@ -5,12 +5,13 @@ declare(strict_types=1);
 require_once __DIR__.'/listing.php';
 require_once __DIR__.'/recap.php';
 require_once __DIR__.'/score-odds.php';
+require_once __DIR__.'/scoring.php';
 
 function sim1ChallengeData(PDO $db,array $rows):?array{
  $done=[];foreach($rows as $f)if(pcIsFinished($f)&&strtotime($f['kickoff_utc'])<=time()&&pcIsScored($db,(int)$f['id']))$done[(int)$f['id']]=$f;
  if(!$done)return null;
  $ids=implode(',',array_keys($done));
- $bots=$db->query("SELECT u.id,u.display_name,p.fixture_id,p.home_score,p.away_score,p.points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND u.is_bot=1 AND u.bot_grade=1 AND p.points IS NOT NULL")->fetchAll(PDO::FETCH_ASSOC);
+ $bots=$db->query("SELECT u.id,u.display_name,p.fixture_id,p.home_score,p.away_score,".PC_RAW_POINTS_SQL." points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND u.is_bot=1 AND u.bot_grade=1 AND p.points IS NOT NULL")->fetchAll(PDO::FETCH_ASSOC);
  if(!$bots)return null;
  $sim=[];$squad=[];$botPts=[];$botName=[];$scorelines=[];$simPicks=0;$simDraws=0;
  foreach($bots as $b){$fid=(int)$b['fixture_id'];$pts=(int)$b['points'];
@@ -22,7 +23,7 @@ function sim1ChallengeData(PDO $db,array $rows):?array{
  foreach($sim as $fid=>&$m){$m['avg']=array_sum($m['pts'])/count($m['pts']);$m['max']=max($m['pts']);arsort($m['lines']);$m['pick']=array_key_first($m['lines']);}unset($m);
  usort($squad,fn($a,$b)=>[$b['points'],$b['exact']]<=>[$a['points'],$a['exact']]);
  arsort($scorelines);
- $humans=$db->query("SELECT u.id,u.display_name,p.fixture_id,p.home_score,p.away_score,p.points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=0 AND p.points IS NOT NULL AND ".pc_listed_sql()." ORDER BY p.fixture_id,u.id")->fetchAll(PDO::FETCH_ASSOC);
+ $humans=$db->query("SELECT u.id,u.display_name,p.fixture_id,p.home_score,p.away_score,".PC_RAW_POINTS_SQL." points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=0 AND p.points IS NOT NULL AND ".pc_listed_sql()." ORDER BY p.fixture_id,u.id")->fetchAll(PDO::FETCH_ASSOC);
  $cs=pcScorePrices($db,array_keys($done));
  $players=[];$match=[];$giant=[];$hTotal=0;$sTotal=0.0;$cmp=0;
  foreach($humans as $h){$fid=(int)$h['fixture_id'];if(!isset($sim[$fid]))continue;$pts=(int)$h['points'];$avg=$sim[$fid]['avg'];
@@ -74,7 +75,7 @@ function renderSim1Challenge(PDO $db,array $rows,string $label,bool $ongoing):st
  $beaters=array_values(array_filter($d['players'],fn($p)=>$p['diff']>1e-9));
  if($beaters){$top=$beaters[0];$h.='<section class="s1star"><span class="s1kicker">Top SIM1 slayer</span><h2>'.$e($top['name']).'</h2><p>+'.number_format($top['diff'],1).' points better than SIM1 over '.$top['picks'].' match'.($top['picks']===1?'':'es').' · won '.$top['w'].', lost '.$top['l'].' match by match</p></section>';}
  if($d['players']){
-  $h.='<section class="panel s1card"><h2>Players v SIM1</h2><p class="note">Each player against the average SIM1 bot on the same matches they predicted, so skipping a match never counts against you.</p><div class="s1wrap"><table class="s1table"><thead><tr><th class="l">Player</th><th>Played</th><th>Pts</th><th>SIM1 avg</th><th>+/−</th><th>Best SIM1</th></tr></thead><tbody>';
+  $h.='<section class="panel s1card"><h2>Players v SIM1</h2><p class="note">Each player against the average SIM1 bot on the same matches they predicted, so skipping a match never counts against you. Joker doubles are left out on both sides.</p><div class="s1wrap"><table class="s1table"><thead><tr><th class="l">Player</th><th>Played</th><th>Pts</th><th>SIM1 avg</th><th>+/−</th><th>Best SIM1</th></tr></thead><tbody>';
   foreach($d['players'] as $p){$cls=$p['diff']>1e-9?'up':($p['diff']<-1e-9?'down':'');
    $h.='<tr'.($cls==='up'?' class="beat"':'').'><td class="l">'.$e($p['name']).($cls==='up'?' <span class="s1badge">Beating SIM1</span>':'').'</td><td>'.$p['picks'].'</td><td><b>'.$p['points'].'</b></td><td>'.number_format($p['sim'],1).'</td><td class="'.$cls.'">'.($p['diff']>0.05?'+':'').number_format($p['diff'],1).'</td><td><b>'.(int)$p['best'].'</b></td></tr>';}
   $h.='</tbody></table></div><p class="note">'.count($beaters).' of '.count($d['players']).' player'.(count($d['players'])===1?'':'s').' '.($ongoing?'are':'were').' ahead of SIM1. SIM1 avg is the average of the five SIM1 bots; Best SIM1 is the top-scoring single bot on the same matches. New guests appear once they qualify for the global table.</p></section>';

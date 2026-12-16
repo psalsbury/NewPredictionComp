@@ -7,6 +7,8 @@ declare(strict_types=1);
 // use the raw 5/3/0 by leaving $joker false.
 const PC_POINTS_EXACT=5;
 const PC_POINTS_RESULT=3;
+// SQL for a prediction's raw 5/3/0 (joker doubling removed); expects the predictions table aliased as p.
+const PC_RAW_POINTS_SQL='(CASE WHEN p.joker=1 THEN p.points/2 ELSE p.points END)';
 function pc_points(int $ph,int $pa,int $h,int $a,bool $joker=false):int{
  $p=$ph===$h&&$pa===$a?PC_POINTS_EXACT:(($ph<=>$pa)===($h<=>$a)?PC_POINTS_RESULT:0);
  return $joker?2*$p:$p;

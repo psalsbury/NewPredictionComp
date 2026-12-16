@@ -3,12 +3,13 @@ declare(strict_types=1);
 // Bot predictions as public content: per-match consensus, a one-line summary for weekly guides, and the weekly "Can you beat SIM1?" table.
 // Before kick-off only aggregates are shown: the result split, popular scores from SIM2-SIM5, and SIM1's lean on the result. SIM1's exact picks
 // (and SIM1's share of the popular scores) appear once a match locks, so nobody can copy the strongest bots' scores.
+require_once __DIR__.'/inc/scoring.php';
 require_once __DIR__.'/inc/listing.php';
 
 function pcBotPicks(PDO $db,int $fixtureId):array{
  static $cache=[];
  if(isset($cache[$fixtureId]))return $cache[$fixtureId];
- $q=$db->prepare('SELECT p.home_score h,p.away_score a,p.points,CAST(COALESCE(u.bot_grade,5) AS INTEGER) grade FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id=? AND COALESCE(u.is_bot,0)=1');
+ $q=$db->prepare('SELECT p.home_score h,p.away_score a,'.PC_RAW_POINTS_SQL.' points,CAST(COALESCE(u.bot_grade,5) AS INTEGER) grade FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id=? AND COALESCE(u.is_bot,0)=1');
  $q->execute([$fixtureId]);return $cache[$fixtureId]=$q->fetchAll(PDO::FETCH_ASSOC);
 }
 /** Summarise picks: n, result split [home,draw,away] and scores ordered by popularity. */
@@ -67,7 +68,7 @@ function botConsensusBlock(PDO $db,array $match):void{
   echo '<h3>How each level scored</h3><div class="botgrades">';
   foreach($byGrade as $g=>$pts)echo '<div><span class="simbadge">SIM'.$g.'</span><b>'.number_format(array_sum($pts)/count($pts),1).'</b><small>avg points · '.count(array_filter($pts,fn($x)=>$x===5)).' exact</small></div>';
   echo '</div>';
-  $q=$db->prepare('SELECT AVG(p.points) avg,COUNT(*) n FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id=? AND COALESCE(u.is_bot,0)=0');$q->execute([(int)$match['id']]);$hum=$q->fetch(PDO::FETCH_ASSOC);
+  $q=$db->prepare('SELECT AVG('.PC_RAW_POINTS_SQL.') avg,COUNT(*) n FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id=? AND COALESCE(u.is_bot,0)=0');$q->execute([(int)$match['id']]);$hum=$q->fetch(PDO::FETCH_ASSOC);
   if((int)$hum['n']>=3)echo '<p>Real players averaged <strong>'.number_format((float)$hum['avg'],1).'</strong> points from '.pcCount((int)$hum['n'],'prediction').'.</p>';
  }elseif(!$locked){
   echo '<a class="cta" href="/?fixture='.(int)$match['id'].'#predict">Think you know better? Predict it</a>';
@@ -94,13 +95,13 @@ function beatSim1Data(PDO $db,array $rows,?array $memberIds=null):?array{
  if(!$done)return null;
  $playable=array_filter($rows,fn($f)=>!pcIsCalledOff($f));
  $ids=implode(',',array_map(fn($f)=>(int)$f['id'],$done));
- $sim=$db->query("SELECT u.display_name,SUM(p.points) pts FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=1 AND COALESCE(u.bot_grade,5)=1 GROUP BY u.id ORDER BY pts DESC,u.id")->fetchAll(PDO::FETCH_ASSOC);
+ $sim=$db->query("SELECT u.display_name,SUM(".PC_RAW_POINTS_SQL.") pts FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=1 AND COALESCE(u.bot_grade,5)=1 GROUP BY u.id ORDER BY pts DESC,u.id")->fetchAll(PDO::FETCH_ASSOC);
  if(!$sim)return null;
  $best=(int)$sim[0]['pts'];$avg=array_sum(array_map(fn($r)=>(int)$r['pts'],$sim))/count($sim);
  // Inside a league every member is already visible on its page, so nobody is hidden there.
  $scope=$memberIds===null?'':' AND u.id IN ('.(implode(',',array_map('intval',$memberIds))?:'0').')';
  $listed=$memberIds===null?pc_listed_sql():'1';
- $humans=$db->query("SELECT u.display_name,$listed listed,SUM(p.points) pts,COUNT(*) picks FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=0$scope GROUP BY u.id ORDER BY pts DESC,u.id")->fetchAll(PDO::FETCH_ASSOC);
+ $humans=$db->query("SELECT u.display_name,$listed listed,SUM(".PC_RAW_POINTS_SQL.") pts,COUNT(*) picks FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=0$scope GROUP BY u.id ORDER BY pts DESC,u.id")->fetchAll(PDO::FETCH_ASSOC);
  return ['matches'=>count($done),'complete'=>count($done)===count($playable),'best'=>$best,'best_name'=>(string)$sim[0]['display_name'],'avg'=>$avg,'humans'=>$humans,'beat'=>count(array_filter($humans,fn($h)=>(int)$h['pts']>$best))];
 }
 function beatSim1Block(PDO $db,array $rows,string $heading='Can you beat SIM1?',string $weekLabel='',?array $memberIds=null):void{

@@ -28,7 +28,7 @@
   if(c.place){const t=`${ord(c.place.rank)} of ${c.place.of} in ${c.place.name}`;x.font=`700 40px ${F}`;const w=Math.min(W-120,x.measureText(t).width+80);rr(x,'rgba(120,215,207,.14)',(W-w)/2,y-52,w,76,38);x.strokeStyle='rgba(120,215,207,.6)';x.lineWidth=2;x.stroke();x.fillStyle=TEXT;fit(x,t,w-50,40,'700',F);x.fillText(t,W/2,y);y+=96}
   // SIM1
   x.font=`700 38px ${F}`;
-  if(c.sim1>0||c.beat_sim1){x.fillStyle=c.beat_sim1?GREEN:(c.pts===c.sim1?GOLD:MUTED);x.fillText(c.beat_sim1?`✓ Beat SIM1, the top bot (${c.sim1} pts)`:(c.pts===c.sim1?`Level with SIM1, the top bot`:`SIM1, the top bot, scored ${c.sim1}`),W/2,y);y+=70}
+  if(c.sim1>0||c.beat_sim1){x.fillStyle=c.beat_sim1?GREEN:(c.level_sim1?GOLD:MUTED);x.fillText(c.beat_sim1?`✓ Beat SIM1, the top bot (${c.sim1} pts)`:(c.level_sim1?`Level with SIM1, the top bot`:`SIM1, the top bot, scored ${c.sim1}`),W/2,y);y+=70}
   if(c.exact_list&&c.exact_list.length){x.fillStyle=MUTED;x.font=`600 32px ${F}`;const t='Spot on: '+c.exact_list.join(' · ');fit(x,t,W-140,32,'600',F);x.fillText(t,W/2,y);}
   x.fillStyle=MUTED;x.font=`600 34px ${F}`;x.fillText('Think you can beat me? predictioncomp.com',W/2,1290);
   return await new Promise(r=>cv.toBlob(r,'image/png'));
@@ -39,7 +39,7 @@
   try{
    const blob=await make(c);
    const url=c.place&&c.place.code?PC.inviteBase+encodeURIComponent(c.place.code):'https://predictioncomp.com/';
-   const text=`I scored ${c.pts} points in Matchweek ${c.week}${c.complete?'':' so far'} on PredictionComp`+(c.place?` (${ord(c.place.rank)} in ${c.place.name})`:'')+(c.beat_sim1?' and beat SIM1':(c.pts===c.sim1?' and matched SIM1':''))+`. Think you can beat me? ${url}`;
+   const text=`I scored ${c.pts} points in Matchweek ${c.week}${c.complete?'':' so far'} on PredictionComp`+(c.place?` (${ord(c.place.rank)} in ${c.place.name})`:'')+(c.beat_sim1?' and beat SIM1':(c.level_sim1?' and matched SIM1':''))+`. Think you can beat me? ${url}`;
    const file=blob&&new File([blob],`predictioncomp-mw${c.week}.png`,{type:'image/png'});
    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text});return}catch(e){if(e.name==='AbortError')return}}
    if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
