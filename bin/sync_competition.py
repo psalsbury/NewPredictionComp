@@ -178,6 +178,16 @@ def score(c):
   for pid,ph,pa,jk in c.execute(f'SELECT id,home_score,away_score,{joker} FROM predictions WHERE fixture_id=?',(fid,)).fetchall():
    pts=score_points(ph,pa,h,a,bool(jk))
    c.execute('UPDATE predictions SET points=? WHERE id=? AND points IS NOT ?',(pts,pid,pts))  # skip unchanged rows (avoids rewriting every row + index each run)
+def kickoff_check_run(c,season):
+ from kickoff_check import check_kickoffs
+ c.execute("INSERT INTO sync_meta(key,value) VALUES('kickoff_check',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP",(datetime.now(timezone.utc).isoformat(),))
+ try:
+  c.execute('SAVEPOINT kickoff_check')
+  check_kickoffs(c,season)
+  c.execute('RELEASE kickoff_check')
+ except (RuntimeError,OSError,ValueError,KeyError,TypeError,sqlite3.Error) as exc:
+  c.execute('ROLLBACK TO kickoff_check');c.execute('RELEASE kickoff_check')
+  print('kickoff_check_unavailable',str(exc)[:200])
 def run_sync():
  c=sqlite3.connect(DB,timeout=30)
  c.execute("CREATE TABLE IF NOT EXISTS sync_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)")
@@ -229,6 +239,8 @@ def run_sync():
    except (RuntimeError,OSError,ValueError,sqlite3.Error) as fallback_exc:
     c.execute('ROLLBACK TO published_refresh');c.execute('RELEASE published_refresh')
     print('published_refresh_unavailable',str(fallback_exc)[:200])
+  # The published article misses late moves (TV picks, postponements): check every unplayed kick-off nightly.
+  kickoff_check_run(c,season)
  if hourly and plan_blocked(c,season): hourly=False # nothing to fetch on this plan; the published list covers it
  if hourly:
   try:
@@ -261,6 +273,10 @@ def run_sync():
    fast_results=scoreboard_results(c)
    print('scoreboard_results_updated',fast_results)
   except (OSError,ValueError,KeyError,TypeError) as exc: print('scoreboard_results_unavailable',str(exc)[:200])
+  # Still no result for a due match? It may have been moved, so check kick-offs (at most every 30 minutes).
+  last_check=c.execute("SELECT value FROM sync_meta WHERE key='kickoff_check'").fetchone()
+  if results_due(c) and (not last_check or (datetime.now(timezone.utc)-datetime.fromisoformat(last_check[0])).total_seconds()>=1800):
+   kickoff_check_run(c,season)
  if (due and results_due(c)) or night_due:
   try:
    results=fallback_results(c)
