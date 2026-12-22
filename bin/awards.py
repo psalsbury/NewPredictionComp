@@ -12,6 +12,8 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
   hat_trick    🔥 Hat-trick               3+ exact scores in one gameweek
   perfect      💯 Perfect week            correct result on every match of a gameweek (min 8)
   joker_hit    🃏 Joker jackpot           exact score on your joker
+  lone_wolf    🐺 Lone wolf               the only pick on the whole site, bots and guests included, with a match's
+                                          exact score (given as soon as the match finishes)
   top_week, top_month, top_season  Top of the Bots: more points than every bot in a completed gameweek,
                                           month or season (level with the top bot is not enough)
   beat_sim1 … beat_sim5  Beat SIM1 to SIM5: more points than every bot of that level in a completed gameweek
@@ -98,6 +100,14 @@ def compute(c, now):
             for uid, v in totals.items():
                 if best is not None and uid in humans and v > best:
                     awards.append((uid, f'beat_sim{level}', period, f'Beat SIM{level}', f'{name} · {v} pts, best SIM{level} bot {best}', None))
+
+    # lone wolf: nobody else on the site, bot or human, picked the right score
+    for fid, f in fixtures.items():
+        if final(f):
+            right = [uid for uid, p in by_fixture_user[fid].items() if (p['home_score'], p['away_score']) == (f['home_score'], f['away_score'])]
+            if len(right) == 1 and right[0] in humans and any(u in bots for u in by_fixture_user[fid]):
+                awards.append((right[0], 'lone_wolf', f'fx:{fid}', '🐺 Lone wolf',
+                               f"{f['home']} {label_score(f['home_score'], f['away_score'])} {f['away']} · 1 of {len(by_fixture_user[fid])} picks", fid))
 
     # gameweek awards
     sim_week = {}  # (season,gw) -> SIM1 average points

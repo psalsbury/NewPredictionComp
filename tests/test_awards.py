@@ -77,5 +77,28 @@ class BeatEachLevel(unittest.TestCase):
         self.assertEqual(levels(db({2: {ME: 6, BOT_A: 1}}, last_status='NS')), set())
 
 
+
+class LoneWolf(unittest.TestCase):
+    """Every match in db() ends the same way; picks are set by hand here."""
+    def wolves(self, picks):
+        c = db({1: {u: 0 for u in picks}, 2: {}})
+        f = c.execute('SELECT f.id,f.home_score h,f.away_score a FROM fixtures f JOIN predictions p ON p.fixture_id=f.id LIMIT 1').fetchone()
+        for u, right in picks.items():
+            c.execute('UPDATE predictions SET home_score=?,away_score=? WHERE user_id=? AND fixture_id=?', (f[1] + (not right), f[2], u, f[0]))
+        return {x[0] for x in compute(c, datetime(2026, 10, 5, tzinfo=timezone.utc)) if x[1] == 'lone_wolf'}
+
+    def test_only_correct_pick_wins(self):
+        self.assertEqual(self.wolves({ME: True, MATE: False, BOT_A: False}), {ME})
+
+    def test_a_bot_with_the_same_score_stops_it(self):
+        self.assertEqual(self.wolves({ME: True, BOT_A: True}), set())
+
+    def test_another_player_with_the_same_score_stops_it(self):
+        self.assertEqual(self.wolves({ME: True, MATE: True, BOT_A: False}), set())
+
+    def test_bots_never_win_it(self):
+        self.assertEqual(self.wolves({ME: False, BOT_A: True}), set())
+
+
 if __name__ == '__main__':
     unittest.main()

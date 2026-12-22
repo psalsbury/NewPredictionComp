@@ -14,12 +14,12 @@ function pcAwardsCondensed(array $rows):array{
  return array_values(array_filter($rows,fn($a)=>!str_starts_with($a['award'],'beat_sim')||$a['award']==='beat_sim'.$best[$key($a)]));
 }
 // Awards for a recap period: $period like 'gw:2026-9' or 'month:2026-10'; listed players only. Joker jackpots
-// are keyed by fixture, so pass the period's fixture ids to include them.
+// and lone wolves are keyed by fixture, so pass the period's fixture ids to include them.
 function pcAwardsForPeriod(PDO $db,string $period,array $fixtureIds=[]):array{
  if(!pcAwardsTable($db))return [];
  $ids=implode(',',array_map('intval',$fixtureIds))?:'0';
  $q=$db->prepare("SELECT a.award,a.period,a.label,a.detail,a.fixture_id,u.display_name FROM player_awards a JOIN users u ON u.id=a.user_id
-  WHERE (a.period=? OR (a.award='joker_hit' AND a.fixture_id IN ($ids))) AND ".pc_listed_sql()." ORDER BY a.award,u.display_name");
+  WHERE (a.period=? OR (a.award IN ('joker_hit','lone_wolf') AND a.fixture_id IN ($ids))) AND ".pc_listed_sql()." ORDER BY a.award,u.display_name");
  $q->execute([$period]);return pcAwardsCondensed($q->fetchAll(PDO::FETCH_ASSOC));
 }
 // One small label per award: "×2" for repeats, or the winner's name in a recap. The full detail is on /awards.
@@ -46,6 +46,7 @@ function pcAwardCatalogue():array{return [
  'hat_trick'=>['🔥','Hat-trick','3 exact scores in a week','players','Get three or more exact scores in one gameweek.'],
  'perfect'=>['💯','Perfect week','Every result right','players','Get every result right in a gameweek (at least 8 matches).'],
  'joker_hit'=>['🃏','Joker jackpot','Exact score on your joker','players','Get the exact score on your joker match.'],
+ 'lone_wolf'=>['🐺','Lone wolf','Exact score nobody else picked','players','Be the only one on the whole site, bots included, to pick the exact score.'],
  'sim1_slayer'=>['🤖','SIM1 slayer','Beat SIM1 3 weeks running','players','Beat the average SIM1 bot three gameweeks running.'],
  'month_best'=>['🏆','Player of the month','Top player of the month','players','Score the most points of any player in a month (at least 5 picks).'],
  'month_shot'=>['🎯','Exact score of the month','The boldest correct score','players','Call the most unlikely exact score of the month.'],
