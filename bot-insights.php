@@ -26,8 +26,8 @@ function pcLean(array $s,string $home,string $away):string{
 }
 /** Short club name for narrow table headers. */
 function pcShortName(string $club):string{$map=['Brighton & Hove Albion'=>'Brighton','Manchester City'=>'Man City','Manchester United'=>'Man Utd','Newcastle United'=>'Newcastle','Nottingham Forest'=>'Forest','Tottenham Hotspur'=>'Spurs','Wolverhampton Wanderers'=>'Wolves','West Ham United'=>'West Ham','AFC Bournemouth'=>'Bournemouth','Crystal Palace'=>'Palace','Leeds United'=>'Leeds','Coventry City'=>'Coventry','Ipswich Town'=>'Ipswich','Hull City'=>'Hull','Leicester City'=>'Leicester','Sheffield United'=>'Sheff Utd','Aston Villa'=>'Villa','Norwich City'=>'Norwich','Stoke City'=>'Stoke','Cardiff City'=>'Cardiff','Swansea City'=>'Swansea'];return $map[$club]??preg_replace('/ (FC|City|Town|United|Albion)$/','',$club);}
-/** Picks whose scores may be shown: before kick-off SIM1 is left out so its exact scores can't be read off the totals. */
-function pcVisibleScorePicks(array $picks,array $match):array{return strtotime($match['kickoff_utc'])<=time()?$picks:array_values(array_filter($picks,fn($p)=>(int)$p['grade']!==1));}
+/** Picks whose scores may be shown: all SIM picks, including SIM1, are public before kick-off (changed 2026-12-18). */
+function pcVisibleScorePicks(array $picks,array $match):array{return $picks;}
 function pcIsFinished(array $f):bool{return in_array($f['status'],['FT','AET','PEN'],true)&&$f['home_score']!==null&&$f['away_score']!==null;}
 /** Postponed, cancelled or abandoned fixtures don't count towards a week being complete. */
 function pcIsCalledOff(array $f):bool{return in_array($f['status'],['PST','CANC','ABD'],true);}
@@ -50,15 +50,11 @@ function botConsensusBlock(PDO $db,array $match):void{
  echo '</div>';
  $visible=pcPickSummary(pcVisibleScorePicks($picks,$match));
  $top=array_slice($visible['scores'],0,3,true);$bits=[];foreach($top as $score=>$c)$bits[]='<strong>'.e($score).'</strong> ('.$c.')';
- if($bits)echo '<p>Most picked scores'.($locked?'':' (SIM2–SIM5)').': '.implode(', ',$bits).'.</p>';
+ if($bits)echo '<p>Most picked scores'.''.': '.implode(', ',$bits).'.</p>';
  if($sim1['n']){
   $lean=pcLean($sim1,$match['home'],$match['away']);$leanCount=max($sim1['out']);
-  if(!$locked){
-   echo '<p><span class="simbadge">SIM1</span> The strongest bots lean <strong>'.e($lean).'</strong>'.($lean==='Split'?'':' ('.$leanCount.' of '.$sim1['n'].')').'. Their exact scores are revealed at kick-off.</p>';
-  }else{
-   $simTop=array_slice($sim1['scores'],0,3,true);$b=[];foreach($simTop as $score=>$c)$b[]='<strong>'.e($score).'</strong> ('.$c.')';
-   echo '<p><span class="simbadge">SIM1</span> The strongest bots picked '.implode(', ',$b).'.</p>';
-  }
+  $simTop=array_slice($sim1['scores'],0,3,true);$b=[];foreach($simTop as $score=>$c)$b[]='<strong>'.e($score).'</strong> ('.$c.')';
+  echo '<p><span class="simbadge">SIM1</span> The strongest bots '.($locked?'picked ':'are picking ').implode(', ',$b).($locked?'':' (leaning '.e($lean).')').'.</p>';
  }
  if($finished&&!$scored){
   echo '<p class="note">Points for this match are still being worked out. Check back shortly to see how each level scored.</p>';
