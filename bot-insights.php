@@ -72,6 +72,27 @@ function botConsensusBlock(PDO $db,array $match):void{
  echo '<p class="note">SIM players are bots. SIM1 is the hardest to beat; SIM5 just guesses. <a href="/beat-the-bots">Meet the bots</a>.</p></section>';
 }
 
+/** Club page: what the bots and the odds say about the club's next match, then how players did on its last one. Real players' picks stay private until kick-off. */
+function clubPredictionBlock(PDO $db,string $club,array $match,?array $last=null):void{
+ require_once __DIR__.'/inc/score-odds.php';require_once __DIR__.'/inc/pick-insights.php';
+ $picks=pcBotPicks($db,(int)$match['id']);$model=pcScoreModel($db,(int)$match['id']);$home=$match['home'];$away=$match['away'];
+ echo '<section class="panel clubnext"><h2>'.e($club).' prediction: '.e($home.' v '.$away).'</h2><p>'.e(uk($match['kickoff_utc'])).' UK</p>';
+ $tiles=[];
+ if($picks){
+  $s=pcPickSummary($picks);$most=max($s['scores']);$top=array_keys($s['scores'],$most);
+  $tiles[]=['Bots’ favourite',implode(' or ',array_slice($top,0,2)),$most.' of '.$s['n'].' bots'.(count($top)>1?' each':'')];
+ }
+ if($model)$tiles[]=['Most likely score',pcScoreLabel($model['fav']),round(100*$model['probs'][$model['fav']]).'% chance'];
+ if($tiles){echo '<div class="cntiles">';foreach($tiles as [$a,$b,$c])echo '<div><small>'.e($a).'</small><b>'.e($b).'</b><small>'.e($c).'</small></div>';echo '</div>';}
+ if($picks){
+  echo '<h3>Who the bots think will win</h3>'.pcSplitBar('Bot predictions',[[$home,$s['out'][0],'home'],['Draw',$s['out'][1],'draw'],[$away,$s['out'][2],'away']]);
+ }else echo '<p>The bots’ picks usually appear a few days before kick-off.</p>';
+ echo '<p class="cnlinks"><a class="cta" href="/?fixture='.(int)$match['id'].'#predict">Predict this match</a> <a href="'.matchLink($match).'">Full match preview →</a></p>';
+ $i=$last?(pcPickInsights($db,[(int)$last['id']])[(int)$last['id']]??null):null;
+ if($i&&$i['n']>=5&&$i['final'])echo '<p class="note">Last match, <a href="'.matchLink($last).'">'.e($last['home'].' '.$last['home_score'].'–'.$last['away_score'].' '.$last['away']).'</a>: '.$i['result'].' of '.$i['n'].' players got the result right'.($i['exact']?', '.$i['exact'].' the exact score':'').'.</p>';
+ echo '</section>';
+}
+
 /** One line for a weekly guide card. */
 function botConsensusLine(PDO $db,array $match):string{
  $picks=pcBotPicks($db,(int)$match['id']);if(!$picks)return '';
