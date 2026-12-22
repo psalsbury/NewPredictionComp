@@ -8,7 +8,7 @@ $target=$view==='results'?'historyDialog':($view==='leagues'?'leaguesDialog':'pr
 if($uid<1&&$view!=='leagues')$target='authDialog';
 $found=false;
 $html=preg_replace_callback('/<dialog id="'.$target.'">(.*?)<\/dialog>/s',function($m)use(&$found,$view){$found=true;$body=preg_replace('/<button[^>]*class="closex"[^>]*>.*?<\/button>/s','<a class="pageback" href="/#predict">← Predictions</a>',$m[1],1);if(in_array($view,['results','leagues'],true)){$body=preg_replace('/<a class="pageback"[^>]*>.*?<\/a>/s','',$body,1);$body=preg_replace('/<div class="sectionlabel">.*?<\/div>/s','',$body,1);$body=preg_replace('/<h2>(.*?)<\/h2>/s','<h1 class="playerpagetitle">$1</h1>',$body,1);}return ($view==='results'?resultsNavigation('/my-results'):'').'<section id="'.htmlspecialchars($GLOBALS['target']).'" class="standalonepanel">'.$body.'</section>';},$html);
-if($view==='results')$html=str_replace('<main class="main">','<main class="main resultspage">',$html);
+$html=str_replace('<main class="main">','<main class="main '.($view==='results'?'resultspage':'pageframe').'">',$html);
 if(!$found){http_response_code(500);exit('Could not load page');}
 $title=['results'=>'My results','leagues'=>'My leagues','account'=>'Account'][$view];
 $html=preg_replace('/<title>.*?<\/title>/s','<title>'.$title.' | PredictionComp</title>',$html,1);

@@ -100,3 +100,24 @@ body main.resultspage h1,body main.resultspage .playerpagetitle{margin:0 0 12px;
 body main.resultspage>.standalonepanel,body main.resultspage>.content{margin:0;padding:0!important;border:0;border-radius:0;background:transparent;box-shadow:none}
 body main.resultspage>.content>.eyebrow{display:none}
 @media(max-width:720px){body main.resultspage.resultspage{padding:16px 12px 30px}body main.resultspage>.resultsnav{margin-bottom:18px}body main.resultspage h1,body main.resultspage .playerpagetitle{font-size:28px}}
+
+/* Desktop: Play, Leagues, My results, Football and account pages share one frame (width, title size, title height),
+   so nothing jumps when you switch between them. The line above a title (breadcrumb / back link) is always 28px tall. */
+@media(min-width:721px){
+ html{scrollbar-gutter:stable}
+ body main.pageframe.pageframe{box-sizing:border-box;width:100%;max-width:980px;margin:0 auto;padding:30px 24px 40px}
+ body main.pageframe.pageframe h1,body main.pageframe.pageframe .accountheading h2{margin:0 0 12px;font-size:34px;line-height:1.1;letter-spacing:.005em}
+ body main.pageframe.pageframe>p.note:first-child,body main.pageframe.pageframe #leader>.head>p:first-of-type,body main.pageframe.pageframe .pageback{display:block;box-sizing:border-box;height:28px;margin:0;padding:0;font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body main.pageframe.pageframe>.standalonepanel.standalonepanel{border:0;border-radius:0;background:transparent;box-shadow:none;padding:0}
+ body main.pageframe.pageframe>.standalonepanel .profilemodal{padding:0!important}
+ body main.pageframe.pageframe>#profileDialog,body main.pageframe.pageframe>#authDialog{padding:0!important;border:0!important;background:transparent!important}
+ body main.pageframe.pageframe>#leaguesDialog{padding-top:28px}
+ body main.pageframe.pageframe>#profileDialog .profilemodal{max-width:640px;margin:0}
+ body main.pageframe.pageframe>#profileDialog .sectionlabel{display:none}
+ body main.pageframe.pageframe>#profileDialog .accountheading{margin:0 0 12px;padding:0;align-items:flex-start}body main.pageframe.pageframe>#profileDialog .accountheading h2{margin:0}
+ body main.pageframe.pageframe>.content{margin:0;padding:28px 0 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+ body main.pageframe.pageframe>.content>.eyebrow{display:none}
+ body main.pageframe.pageframe>aside{max-width:none;width:100%;margin:0}
+ body main.pageframe.pageframe>aside>#leader.card{max-width:none;margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+ body main.pageframe.pageframe>aside>#leader>.head>small{display:none}
+}

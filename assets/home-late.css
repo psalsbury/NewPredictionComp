@@ -46,9 +46,8 @@ body>.footer{width:100%;max-width:none;margin:32px auto 0;text-align:center}
 body>.footer .footerlinks{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 18px;max-width:900px;margin:0 auto 12px}
 body>.footer p{max-width:900px;margin:8px auto}
 @media(min-width:901px){
- body.home-screen .main{display:grid;grid-template-columns:minmax(0,1fr);max-width:860px;margin:24px auto 36px;gap:20px}
+ body.home-screen .main{box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,1fr);max-width:980px;margin:0 auto;padding:30px 24px 40px;gap:20px}
  body.home-screen .main>aside{display:none}
- body.home-screen .sitenavigation{max-width:1000px;margin-inline:auto}
  body.home-screen .flowhome{padding:22px;background:var(--ink-1)}
  body.home-screen .flowwelcome h1{font-size:30px}
  body.home-screen .flowstats{margin:16px 0;gap:10px}

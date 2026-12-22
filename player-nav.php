@@ -48,8 +48,10 @@ function headerPlayerName():string {
 
 function siteHeaderNavigation(?string $accountLabel=null):void {
  $accountLabel??=headerPlayerName()?:'Sign in';
+ // Signed-in players' home starts with the matches, so Play opens it at the top; guests go straight past the welcome.
+ $play=$accountLabel==='Sign in'?'/#predict':'/';
  $links='';
- foreach(['predictions'=>['/#predict','Play'],'leagues'=>['/leagues','Leagues'],'results'=>['/my-results','My results']] as $key=>[$url,$label])
+ foreach(['predictions'=>[$play,'Play'],'leagues'=>['/leagues','Leagues'],'results'=>['/my-results','My results']] as $key=>[$url,$label])
   $links.='<a href="'.$url.'"'.($key===playerSection()?' aria-current="page"':'').'>'.$label.'</a>';
  echo '<nav class="sitenavigation" aria-label="Main navigation"><a class="sitebrand" href="/" aria-label="PredictionComp home"><svg class="brandmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#78d7cf"/><path d="M9 10.5h14M9 16h14M9 21.5h8" stroke="#09252a" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.5" cy="21.5" r="2.2" fill="#09252a"/></svg><span>Prediction<b>Comp</b></span></a><div class="siteprimary">'.$links.footballMenu().'</div><a class="siteaccount" href="/account">'.htmlspecialchars($accountLabel,ENT_QUOTES,'UTF-8').'</a></nav>';
 }
