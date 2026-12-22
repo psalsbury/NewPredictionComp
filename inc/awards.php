@@ -68,13 +68,14 @@ function pcTopBotsIcon(string $award,int $size=112):string{
  if($size>=60)$s.='<path d="M14 84h92l-7 11 7 11H14l7-11z" fill="#ff4f9a"/><text x="60" y="101" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="17" letter-spacing=".6" fill="#fff">'.(['top_week'=>'NUMBER 1','top_month'=>'SILVER DISC','top_season'=>'GOLD DISC'][$award]??'').'</text>';
  return $s.'</svg>';
 }
-// Bot level artwork: a beaten robot (crossed-out eyes) on a badge, one colour per level.
-function pcSimLevelIcon(int $level,int $size=112):string{
+// Bot level artwork: a beaten robot (crossed-out eyes; a smiling one with $beaten=false) on a badge, one colour per level.
+function pcSimLevelIcon(int $level,int $size=112,bool $beaten=true):string{
  [$fill,$edge]=[1=>['#d95926','#ffb08c'],2=>['#9085e9','#d3cdff'],3=>['#3987e5','#a9cdf8'],4=>['#199e70','#8fe0c3'],5=>['#71879a','#c6d2dc']][$level]??['#71879a','#c6d2dc'];
  $s='<svg class="simlevel" viewBox="0 0 120 120" width="'.$size.'" height="'.$size.'" aria-hidden="true" focusable="false"><path d="M60 4 108 30v60L60 116 12 90V30z" fill="'.$fill.'" stroke="'.$edge.'" stroke-width="5" stroke-linejoin="round"/>';
  $up=$size>=60?0:10; // the small version has no ribbon, so the face sits in the middle
  $s.='<g transform="translate(0 '.$up.')"><path d="M60 32l-7-10" stroke="#f5f8fa" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="19" r="4.5" fill="#f4c542"/><rect x="30" y="46" width="8" height="16" rx="4" fill="#0c1520"/><rect x="82" y="46" width="8" height="16" rx="4" fill="#0c1520"/><rect x="36" y="32" width="48" height="44" rx="11" fill="#eef3f7"/>'
-  .'<path d="M45 44l9 9m0-9l-9 9M66 44l9 9m0-9l-9 9" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/><path d="M50 67q10-8 20 0" fill="none" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/></g>';
+  .($beaten?'<path d="M45 44l9 9m0-9l-9 9M66 44l9 9m0-9l-9 9" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/><path d="M50 67q10-8 20 0" fill="none" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/></g>'
+  :'<circle cx="50" cy="48" r="5" fill="#0c1520"/><circle cx="70" cy="48" r="5" fill="#0c1520"/><path d="M48 60q12 12 24 0" fill="none" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/></g>');
  if($size>=60)$s.='<path d="M10 80h100l-7 12 7 12H10l7-12z" fill="#0c1520"/><text x="60" y="99" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="20" letter-spacing="1" fill="#fff">SIM'.$level.'</text>';
  return $s.'</svg>';
 }

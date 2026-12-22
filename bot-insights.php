@@ -69,7 +69,7 @@ function botConsensusBlock(PDO $db,array $match):void{
  }elseif(!$locked){
   echo '<a class="cta" href="/?fixture='.(int)$match['id'].'#predict">Think you know better? Predict it</a>';
  }
- echo '<p class="note">SIM bots are computer players with different styles. SIM1 is the strongest; SIM5 guesses at random. <a href="/beat-the-bots">Meet the bots</a>.</p></section>';
+ echo '<p class="note">SIM players are bots. SIM1 is the hardest to beat; SIM5 just guesses. <a href="/beat-the-bots">Meet the bots</a>.</p></section>';
 }
 
 /** One line for a weekly guide card. */

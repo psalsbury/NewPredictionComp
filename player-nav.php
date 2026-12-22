@@ -11,8 +11,9 @@ function playerSection():string {
 
 // Switch between your own results and everything about the bots and other players.
 function resultsNavigation(string $current):string {
+ if($current==='/beat-the-bots')$current='/can-you-beat-sim1'; // the bot directory sits under Beat the bots
  $out='<nav class="resultsnav" aria-label="Results and bots">';
- foreach(['/my-results'=>'My results','/awards'=>'Awards','/can-you-beat-sim1'=>'Beat SIM1','/recap'=>'Recaps','/beat-the-bots'=>'Bots'] as $url=>$label)
+ foreach(['/my-results'=>'My results','/awards'=>'Awards','/can-you-beat-sim1'=>'Beat the bots','/recap'=>'Recaps'] as $url=>$label)
   $out.='<a href="'.$url.'"'.($url===$current?' aria-current="page"':'').'>'.$label.'</a>';
  return $out.'</nav>';
 }

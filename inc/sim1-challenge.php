@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
-// "Can you beat SIM1?" page: real players v the five SIM1 (expert) bots, judged match by match.
-// The benchmark on each match is the SIM1 average, so players are only compared on matches they predicted.
+// The /can-you-beat-sim1 page. Top: which bot levels you beat (inc/bot-levels.php). Below: best calls, tips and,
+// tucked away, the detailed stats, which compare players with the SIM1 average on the matches they predicted.
 require_once __DIR__.'/listing.php';
 require_once __DIR__.'/recap.php';
 require_once __DIR__.'/score-odds.php';
 require_once __DIR__.'/scoring.php';
 require_once __DIR__.'/charts.php';
+require_once __DIR__.'/bot-levels.php';
 
 function sim1ChallengeData(PDO $db,array $rows):?array{
  $done=[];foreach($rows as $f)if(pcIsFinished($f)&&strtotime($f['kickoff_utc'])<=time()&&pcIsScored($db,(int)$f['id']))$done[(int)$f['id']]=$f;
@@ -61,52 +62,37 @@ function sim1Personas():array{return [
  21=>['The Home & Away Specialist','Home record at home, away record away; backs a draw in tight games.'],
 ];}
 
-function renderSim1Challenge(PDO $db,array $rows,string $label,bool $ongoing):string{
+function renderSim1Challenge(PDO $db,array $rows,string $label,bool $ongoing,int $uid=0,bool $signedIn=false):string{
  $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
+ $ladder=pcBotLadder($db,$rows,$uid);$d=$ladder?sim1ChallengeData($db,$rows):null;
+ if(!$ladder)return '<section class="panel s1card"><h2>Nothing to show yet</h2><p>Scores appear here once matches have finished.</p></section>';
+ $h=renderBotLadder($ladder,$label,$ongoing,$signedIn).renderBotLadderPlayers($ladder,$uid,$ongoing);
+ if(!$d)return $h;
  $fx=fn($f)=>'<a href="/fixtures/'.(int)$f['id'].'">'.$e($f['home'].' '.$f['home_score'].'–'.$f['away_score'].' '.$f['away']).'</a>';
- $d=sim1ChallengeData($db,$rows);
- if(!$d)return '<section class="panel beatsim1"><h2>Players v SIM1</h2><p>No comparison is available for this period yet. It will appear once matches have finished and SIM1 points have been recorded.</p></section>';
- $b=$d['board'];$played=$b['humans']+$b['level']+$b['sim'];
- $h='<section class="s1hero"><span class="s1kicker">'.$e($label).($ongoing?' · so far':'').'</span><div class="s1score"><div><b>'.$b['humans'].'</b><span>Humans</span></div><i>–</i><div><b>'.$b['sim'].'</b><span>SIM1</span></div></div>';
- if($played){
-  $h.='<div class="s1split">'.pcSplitBar('Matches won',[['Humans',$b['humans'],'you'],['Level',$b['level'],'level'],['SIM1',$b['sim'],'sim']],false).'</div>';
-  $h.='<p>Matches won, judged on the average real player against the average SIM1 bot'.($b['level']?' · '.$b['level'].' level':'').'.</p>';
-  $h.='<p class="s1avg">Points per prediction: <strong>Humans '.number_format($d['hAvg'],2).'</strong> · <strong>SIM1 '.number_format($d['sAvg'],2).'</strong></p>';
- }else $h.='<p>No real players predicted these matches yet.</p>';
- $h.='</section>';
- $beaters=array_values(array_filter($d['players'],fn($p)=>$p['diff']>1e-9));
- if($beaters){$top=$beaters[0];$h.='<section class="s1star"><span class="s1kicker">Top SIM1 slayer</span><h2>'.$e($top['name']).'</h2><p>+'.number_format($top['diff'],1).' points better than SIM1 over '.$top['picks'].' match'.($top['picks']===1?'':'es').' · won '.$top['w'].', lost '.$top['l'].' match by match</p></section>';}
- if($d['players']){
-  $h.='<section class="panel s1card"><h2>Players v SIM1</h2><p class="note">Each player against the average SIM1 bot on the same matches they predicted, so skipping a match never counts against you. Joker doubles are left out on both sides.</p>'.pcDivergingBars(array_map(fn($p)=>[$p['name'],$p['diff'],$p['name'].' '.$p['points'].', SIM1 '.number_format($p['sim'],1).' ('.$p['picks'].' matches)'],$d['players'])).'<div class="chartkey"><span><i class="cs-you"></i>Points ahead of SIM1</span><span><i class="cs-sim"></i>Points behind SIM1</span></div><details class="charttable"><summary>Show the full table</summary><div class="s1wrap"><table class="s1table"><thead><tr><th class="l">Player</th><th>Played</th><th>Pts</th><th>SIM1 avg</th><th>+/−</th><th>Best SIM1</th></tr></thead><tbody>';
-  foreach($d['players'] as $p){$cls=$p['diff']>1e-9?'up':($p['diff']<-1e-9?'down':'');
-   $h.='<tr'.($cls==='up'?' class="beat"':'').'><td class="l">'.$e($p['name']).($cls==='up'?' <span class="s1badge">Beating SIM1</span>':'').'</td><td>'.$p['picks'].'</td><td><b>'.$p['points'].'</b></td><td>'.number_format($p['sim'],1).'</td><td class="'.$cls.'">'.($p['diff']>0.05?'+':'').number_format($p['diff'],1).'</td><td><b>'.(int)$p['best'].'</b></td></tr>';}
-  $h.='</tbody></table></div></details><p class="note">'.count($beaters).' of '.count($d['players']).' player'.(count($d['players'])===1?'':'s').' '.($ongoing?'are':'were').' ahead of SIM1. SIM1 avg is the average of the five SIM1 bots; Best SIM1 is the top-scoring single bot on the same matches. New guests appear once they qualify for the global table.</p></section>';
- }
- $h.='<div class="s1grid">';
- $h.='<section class="panel s1card"><h2>Outsmarted SIM1</h2>';
- if(!$d['giant'])$h.='<p>Nobody has outscored every SIM1 bot on a match'.($ongoing?' yet':'').'.</p>';
- else{$h.='<p class="note">Predictions that beat all five SIM1 bots on the match.</p><ul class="s1list">';
-  foreach(array_slice($d['giant'],0,6) as $g)$h.='<li><strong>'.$e($g['name']).'</strong> '.($g['pts']===5?'<span class="s1badge">Exact</span> ':'').'predicted '.$e($g['pred']).' · '.$fx($g['fixture']).'<br><span class="note">'.$g['pts'].' points'.($g['cs']!==null?' at '.number_format($g['cs'],1).' for the exact score':'').'; SIM1 went '.$e($g['simPick']).' and scored '.($g['simMax']?'at most '.$g['simMax']:'nothing').'</span></li>';
-  $h.='</ul>'.(count($d['giant'])>6?'<p class="note">…and '.(count($d['giant'])-6).' more.</p>':'');}
- $h.='</section>';
- $h.='<section class="panel s1card"><h2>SIM1’s blind spots</h2>';
- if(!$d['blind'])$h.='<p>Every match so far earned at least one SIM1 bot some points.</p>';
- else{$h.='<p class="note">'.count($d['blind']).' of '.$d['matches'].' matches where no SIM1 bot scored a point.</p><ul class="s1list">';
-  foreach(array_slice($d['blind'],0,4) as $m)$h.='<li>'.$fx($m['fixture']).'<br><span class="note">SIM1 mostly went '.$e($m['pick']).'. '.($m['picks']?($m['right']?$m['right'].' of '.$m['picks'].' real player'.($m['picks']===1?'':'s').' called the result':'No real player called it either'):'No real players predicted it').'.</span></li>';
-  $h.='</ul>';}
- $h.='</section>';
- $lines=[];foreach($d['scorelines'] as $l=>$c)$lines[]='<strong>'.$e($l).'</strong> ('.round(100*$c/$d['simPicks']).'%)';
- $h.='<section class="panel s1card"><h2>How SIM1 plays</h2><p>Favourite scores: '.implode(', ',$lines).'.</p><p>SIM1 predicted a draw <strong>'.$d['simDrawPct'].'%</strong> of the time; <strong>'.$d['drawPct'].'%</strong> of these matches were drawn.</p><p>It called the result '.$d['simCorrectPct'].'% of the time and the exact score '.$d['simExactPct'].'%.</p><p class="note">'.($d['simDrawPct']+5<$d['drawPct']?'SIM1 rarely backs a draw — a well-timed draw is one of the best ways to beat it.':'SIM1 backs the likeliest results; the points are in the surprises it will not predict.').'</p></section>';
+ $h.='<div class="s1grid"><section class="panel s1card"><h2>Best calls against SIM1</h2>';
+ if(!$d['giant'])$h.='<p>Nobody has outscored all five SIM1 bots on a match'.($ongoing?' yet':'').'.</p>';
+ else{$h.='<p class="note">Players who outscored all five SIM1 bots on a match.</p><ul class="s1list">';
+  foreach(array_slice($d['giant'],0,4) as $g)$h.='<li>'.$fx($g['fixture']).'<br><strong>'.$e($g['name']).'</strong> said '.$e($g['pred']).($g['pts']===5?' <span class="s1badge">Exact</span>':'').' · most SIM1 bots said '.$e($g['simPick']).'</li>';
+  $h.='</ul>'.(count($d['giant'])>4?'<p class="note">And '.(count($d['giant'])-4).' more.</p>':'');}
+ $lines=array_map(fn($l)=>'<strong>'.$e($l).'</strong>',array_keys($d['scorelines']));$last=array_pop($lines);
+ $h.='</section><section class="panel s1card"><h2>How to beat SIM1</h2><ul class="s1list"><li>Its favourite scores: '.($lines?implode(', ',$lines).' and ':'').$last.'.</li>'
+  .'<li>It said draw <strong>'.$d['simDrawPct'].'%</strong> of the time. <strong>'.$d['drawPct'].'%</strong> of matches were draws.</li>'
+  .'<li>It got <strong>'.$d['simCorrectPct'].'%</strong> of results right, and <strong>'.$d['simExactPct'].'%</strong> of exact scores.</li></ul>'
+  .($d['simDrawPct']+5<$d['drawPct']?'<p class="s1tip">Tip: a well-chosen draw is one of the best ways to beat it.</p>':'').'</section></div>';
+ // Everything below is for people who like numbers.
+ $h.='<details class="s1more"><summary>More SIM1 stats</summary><div class="s1grid">';
+ if($d['players'])$h.='<section class="panel s1card s1wide"><h2>Same matches only</h2><p class="note">Your points against the average of the five SIM1 bots, on just the matches you predicted. A missed match doesn’t count against you. Jokers are left out.</p>'
+  .pcDivergingBars(array_map(fn($p)=>[$p['name'],$p['diff'],$p['name'].' '.$p['points'].', SIM1 '.number_format($p['sim'],1).' ('.$p['picks'].' matches)'],$d['players'])).'<div class="chartkey"><span><i class="cs-you"></i>Points ahead of SIM1</span><span><i class="cs-sim"></i>Points behind SIM1</span></div></section>';
  $ms=pcMarketStats($db,array_map(fn($f)=>(int)$f['id'],$rows));
- if($ms['matches']){$pm=fn($p,$n)=>$n?number_format($p/$n,2):'–';$fv=$ms['fav'];
-  $h.='<section class="panel s1card"><h2>Humans v SIM1 v the Bookie</h2><p class="note">The Bookie always backs the bookmakers\' favourite score. Matches with correct-score prices only ('.$ms['matches'].' so far).</p>'.pcPlainBars([['Real players',$hp=$ms['humans']['n']?$ms['humans']['points']/$ms['humans']['n']:0,$pm($ms['humans']['points'],$ms['humans']['n']),'you'],['SIM1',$sp=$ms['sim']['n']?$ms['sim']['points']/$ms['sim']['n']:0,$pm($ms['sim']['points'],$ms['sim']['n']),'sim'],['The Bookie',$bp=$ms['bookie']['points']/$ms['matches'],$pm($ms['bookie']['points'],$ms['matches']),'bookie']],max($hp,$sp,$bp,0.01)).'<p class="note">Points per match.</p><table class="s1table"><thead><tr><th class="l"></th><th>Pts/match</th><th>Favourite score came in</th></tr></thead><tbody>'
-   .'<tr><td class="l">Real players</td><td>'.$pm($ms['humans']['points'],$ms['humans']['n']).'</td><td>'.($fv['crowdN']?$fv['crowd'].' of '.$fv['crowdN']:'–').'</td></tr>'
-   .'<tr><td class="l">SIM1</td><td>'.$pm($ms['sim']['points'],$ms['sim']['n']).'</td><td>'.($fv['simN']?$fv['sim'].' of '.$fv['simN']:'–').'</td></tr>'
-   .'<tr><td class="l">The Bookie</td><td>'.$pm($ms['bookie']['points'],$ms['matches']).'</td><td>'.$fv['bookie'].' of '.$ms['matches'].'</td></tr></tbody></table><p class="note">“Favourite score” is the most popular pick of each side (real players need two or more picks and a clear favourite).</p></section>';}
- $h.='<section class="panel s1card"><h2>The SIM1 squad</h2><p class="note">Five expert bots, each with its own way of reading a match.</p><ol class="s1squad">';
+ if($ms['matches']){$pm=fn($p,$n)=>$n?number_format($p/$n,2):'–';
+  $h.='<section class="panel s1card"><h2>Points per match</h2>'.pcPlainBars([['Real players',$hp=$ms['humans']['n']?$ms['humans']['points']/$ms['humans']['n']:0,$pm($ms['humans']['points'],$ms['humans']['n']),'you'],['SIM1',$sp=$ms['sim']['n']?$ms['sim']['points']/$ms['sim']['n']:0,$pm($ms['sim']['points'],$ms['sim']['n']),'sim'],['The Bookie',$bp=$ms['bookie']['points']/$ms['matches'],$pm($ms['bookie']['points'],$ms['matches']),'bookie']],max($hp,$sp,$bp,0.01)).'<p class="note">The Bookie always picks the bookmakers’ favourite score.</p></section>';}
+ $h.='<section class="panel s1card"><h2>SIM1 got these wrong</h2>';
+ if(!$d['blind'])$h.='<p>At least one SIM1 bot scored on every match.</p>';
+ else{$h.='<p class="note">No SIM1 bot scored on '.count($d['blind']).' of '.$d['matches'].' matches.</p><ul class="s1list">';
+  foreach(array_slice($d['blind'],0,4) as $m)$h.='<li>'.$fx($m['fixture']).'<br><span class="note">Most said '.$e($m['pick']).'. '.($m['picks']?($m['right']?$m['right'].' of '.$m['picks'].' real player'.($m['picks']===1?'':'s').' got the result right':'No real player got it right either'):'No real players predicted it').'.</span></li>';
+  $h.='</ul>';}
+ $h.='</section><section class="panel s1card s1wide"><h2>The five SIM1 bots</h2><ol class="s1squad">';
  $pers=sim1Personas();
- foreach($d['squad'] as $s){$ps=$pers[$s['id']]??null;$h.='<li><span>'.$e($s['name']).'</span><b>'.$s['points'].'</b><small>'.$s['exact'].' exact · '.$s['correct'].' results</small>'.($ps?'<div class="s1style"><strong>'.$e($ps[0]).'</strong> · '.$e($ps[1]).'</div>':'').'</li>';}
- $h.='</ol></section></div>';
- $h.='<style>.s1hero{margin:22px 0 18px;padding:24px;border-radius:14px;border:1px solid var(--gold-line,rgba(120,215,207,.45));background:var(--gold-soft,rgba(120,215,207,.12));text-align:center}.s1kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold,#78d7cf);font-weight:700}.s1score{display:flex;justify-content:center;align-items:center;gap:22px;margin:10px 0}.s1score b{display:block;font-size:clamp(44px,8vw,64px);line-height:1}.s1score span{font-size:14px;color:var(--text-2,#b4c7d2);text-transform:uppercase;letter-spacing:.06em}.s1score i{font-style:normal;font-size:40px;color:var(--text-3,#7d93a1)}.s1split{max-width:520px;margin:0 auto 12px}.s1split .splitkey{justify-content:center}.s1hero p{margin:6px 0;color:var(--text-2,#b4c7d2)}.s1hero .s1avg{color:var(--text,#eef5f8)}.s1star{margin:0 0 18px;padding:20px 22px;border-radius:14px;border:1px solid var(--line,#304655);background:var(--ink-1,#142230)}.s1star h2{margin:6px 0;font-size:clamp(24px,4vw,34px)}.s1star p{margin:0;color:var(--text-2,#b4c7d2)}.s1card{margin-top:0;margin-bottom:18px}.s1grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.s1grid .s1card{margin:0}.s1wrap{overflow-x:auto}.s1table{width:100%;border-collapse:collapse}.s1table th,.s1table td{padding:9px 8px;text-align:center;border-bottom:1px solid var(--line,#304655);white-space:nowrap}.s1table th{font-size:13px;color:var(--text-2,#b4c7d2);font-weight:600}.s1table .l{text-align:left}.s1table tr.beat td{background:var(--gold-soft,rgba(120,215,207,.12))}.s1table .up{color:var(--green,#46cf8f);font-weight:700}.s1table .down{color:var(--red,#f0707e)}.s1badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;margin-left:6px;border-radius:99px;background:var(--gold,#78d7cf);color:var(--gold-ink,#09252a);vertical-align:middle}.s1list{list-style:none;padding:0}.s1list li{padding:9px 0;border-bottom:1px solid var(--line,#304655);line-height:1.6}.s1list li:last-child{border-bottom:0}.s1squad{padding-left:20px}.s1squad li{padding:6px 0}.s1squad li span{display:inline-block;min-width:110px}.s1squad li b{margin-right:10px}.s1squad small{color:var(--text-2,#b4c7d2)}.s1style{font-size:13px;color:var(--text-2,#b4c7d2);margin-top:2px}.s1style strong{color:var(--gold,#78d7cf)}.s1table .s1bot{color:var(--text-2,#b4c7d2);font-size:12px}@media(max-width:650px){.s1grid{grid-template-columns:1fr}.s1table .s1bot{display:none}.s1table th,.s1table td{padding:8px 5px}.s1table .s1badge{display:none}}</style>';
- return $h;
+ foreach($d['squad'] as $s){$ps=$pers[$s['id']]??null;$h.='<li><span>'.$e($s['name']).'</span><b>'.$s['points'].' pts</b><small>'.$s['exact'].' exact · '.$s['correct'].' results</small>'.($ps?'<div class="s1style"><strong>'.$e($ps[0]).'</strong> · '.$e($ps[1]).'</div>':'').'</li>';}
+ return $h.'</ol><p class="note">Jokers are left out here.</p></section></div></details>';
 }

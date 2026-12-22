@@ -22,13 +22,17 @@ function sim1Periods(PDO $db,int $year,string $requested=''):array{
  $key=isset($options[$requested])?$requested:($default??'season:'.$year);
  return ['key'=>$key,'selected'=>$options[$key],'options'=>$options];
 }
-function renderSim1Periods(array $periods):string{
- $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
- $html='<form action="/can-you-beat-sim1" method="get" class="sim1periods"><label for="sim1Period">Choose a week, month or season</label><div><select id="sim1Period" name="period" onchange="this.form.requestSubmit()">';
- foreach(['Week','Month','Season'] as $type){
-  $html.='<optgroup label="'.$type.'">';
-  foreach($periods['options'] as $key=>$p)if($p['type']===$type)$html.='<option value="'.$e($key).'"'.($key===$periods['key']?' selected':'').'>'.$e($p['label']).'</option>';
-  $html.='</optgroup>';
- }
- return $html.'</select><button type="submit" class="sharebtn">View</button></div><p class="note">Weeks follow official Premier League gameweeks. Months use UK kick-off dates. Only finished matches with recorded prediction points count; an ongoing period updates as results arrive.</p></form><style>.sim1periods{margin:24px 0}.sim1periods label{display:block;font-weight:700;margin-bottom:10px}.sim1periods>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sim1periods select{max-width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line,#304655);border-radius:8px;background:var(--ink-2,#102330);color:var(--text,#eef5f8);font:inherit}.sim1periods .note{margin-top:12px}</style>';
+// ?period= keys (week:2026:16, month:2026-12, season:2026) to and from the shared picker's keys (gw16, 2026-12, season).
+function sim1PickerKey(string $key):array{
+ [$type,$a,$b]=explode(':',$key)+[1=>'',2=>''];
+ if($type==='week')return [(int)$a,'gw'.(int)$b];
+ if($type==='month')return [(int)substr($a,0,4)-((int)substr($a,5,2)<7?1:0),$a];
+ return [(int)$a,'season'];
+}
+function sim1PeriodKey(int $year,string $key):string{
+ return $key==='season'?'season:'.$year:(str_starts_with($key,'gw')?'week:'.$year.':'.substr($key,2):'month:'.$key);
+}
+function renderSim1Periods(PDO $db,array $periods):string{
+ require_once __DIR__.'/periods.php';[$year,$key]=sim1PickerKey($periods['key']);
+ return pc_period_picker_html($db,$year,$key,fn($k)=>'/can-you-beat-sim1?period='.sim1PeriodKey($year,$k),'bot challenge');
 }

@@ -74,7 +74,7 @@ function renderSeasonRace(array $w):void{
   foreach($w as $r)echo '<tr><td>'.$r['gw'].'</td><td>'.($r['played']?$r['week']:'–').'</td><td>'.($r['played']?$num($r['simWeek']):'–').'</td><td>'.$r['you'].'</td><td>'.$num($r['sim']).'</td></tr>';
   echo '</tbody></table></details>';
  }else echo '<p>The graph appears once you have results from two gameweeks.</p>';
- echo '<p class="performancenote">The whole season, counting only matches you predicted. SIM1 is the average of the five expert bots. Joker doubles are left out on both sides.</p></section>';
+ echo '<p class="performancenote">SIM1 is the average of our five hardest bots. Only matches you predicted count, without jokers.</p></section>';
 }
 // Points in each gameweek: a column for the player and a line across it for the SIM1 average.
 function renderWeekPoints(array $w):void{
@@ -248,10 +248,10 @@ function renderPersonalPerformance(array $s,?string $label=null):void{
  foreach([[$s['points'],'Points'],[$s['exact'].' / '.$s['played'],'Exact scores'],[$s['correct'].' / '.$s['played'],'Correct results'],[$s['accuracy'].'%','Result accuracy']] as [$value,$label])echo '<div><strong>'.htmlspecialchars((string)$value).'</strong><span>'.$label.'</span></div>';
  echo '</div>'.pcSplitBar('How your predictions did',[['Exact score',$s['exact'],'exact'],['Right result only',$s['resultOnly'],'right'],['Missed',$s['played']-$s['correct'],'miss']],false).'<p class="performancenote">Correct results include exact scores.</p>';
  renderForm($s);renderSeasonRace($s['season']??[]);renderWeekPoints($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderRecords($s['records']??null);renderYourTable($s['table']??null);
- $sim=$s['sim'];echo '<section class="performancepanel"><h3>Beat SIM1</h3>';
- if(!$sim['compared'])echo '<p>No completed matches with both your prediction and SIM1 predictions yet.</p>';
- else {echo '<div class="simheadline"><strong>'.round(100*$sim['wins']/$sim['compared']).'%</strong><span>beat the SIM1 average</span></div><p>'.$sim['wins'].' wins · '.$sim['ties'].' ties · '.$sim['losses'].' losses across '.$sim['compared'].' matches.</p>';}
- echo '<p class="performancenote">Your points versus the average points earned by SIM1 bots on each same match. Only matches with both predictions count.</p></section>';
+ $sim=$s['sim'];echo '<section class="performancepanel"><h3>You v SIM1, match by match</h3>';
+ if(!$sim['compared'])echo '<p>Nothing to compare yet.</p>';
+ else {echo pcSplitBar('Matches won',[['You won',$sim['wins'],'you'],['Level',$sim['ties'],'level'],['SIM1 won',$sim['losses'],'sim']],false);}
+ echo '<p class="performancenote">SIM1 is our hardest level of bot. You win a match by scoring more than its average. <a href="/can-you-beat-sim1">Which levels have you beaten? →</a></p></section>';
  echo '<section class="performancepanel"><h3>Monthly progress</h3><div class="performancemonths">';
  foreach($s['monthly'] as $m){$acc=round(100*$m['correct']/$m['played']);$share=round(100*$m['points']/($m['played']*5));echo '<div class="performancemonth"><div><strong>'.htmlspecialchars($m['label']).'</strong><b>'.$m['points'].' pts</b></div><div class="performancebar" role="img" aria-label="'.$m['points'].' of '.($m['played']*5).' possible points"><span style="width:'.$share.'%"></span></div><small>'.$m['played'].' matches · '.$m['exact'].' exact · '.$acc.'% correct results · '.number_format($m['points']/$m['played'],1).' pts per match</small></div>';}
  echo '</div><p class="performancenote">Bars show the share of possible points earned. Points per match helps compare months with different numbers of games.</p></section>';

@@ -1,0 +1,29 @@
+/* /can-you-beat-sim1: the bot ladder and its cards. Orange = bots, blue = you, as in charts.css. */
+.s1intro{max-width:680px;margin:0 0 6px;font-size:16px;line-height:1.6;color:var(--text-2,#b4c7d2)}.s1intro strong{color:var(--text,#eef5f8)}.s1intro a{white-space:nowrap}
+.botladder{margin:18px 0;padding:22px;border-radius:14px;border:1px solid var(--gold-line,rgba(120,215,207,.45));background:var(--ink-1,#142230)}
+.botladder h2{margin:4px 0 6px;font-size:clamp(26px,5vw,36px);line-height:1.1}
+.botladder p{margin:0}
+.blwhen{font-size:14px;color:var(--gold,#78d7cf);font-weight:600}
+.botladder .blyou{font-size:17px;color:var(--text,#eef5f8)}
+.blyou i,.blkey .blme{display:inline-block;width:4px;height:16px;margin-right:8px;border-radius:2px;background:var(--ch-you,#3987e5);vertical-align:-2px}
+.blrows{list-style:none;margin:14px 0 12px;padding:0}
+.blrows li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:0;padding:12px 0;border-top:1px solid var(--line,#304655)}
+.blname{font-size:16px;line-height:1.35;color:var(--text,#eef5f8)}.blname small{display:block;font-size:13px;color:var(--text-2,#b4c7d2)}
+.blverdict{font-size:15px;white-space:nowrap;color:var(--text,#eef5f8)}.won .blverdict{color:var(--green,#46cf8f)}
+.blbar{grid-column:2/-1;position:relative;height:10px;border-radius:5px;background:var(--ink-0,#0c1520)}
+.blbar span{display:block;height:100%;border-radius:0 5px 5px 0;background:var(--ch-sim,#d95926)}.won .blbar span{opacity:.5}
+.blbar i{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ch-you,#3987e5);box-shadow:0 0 0 2px var(--ink-1,#142230)}
+.blkey{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--text-2,#b4c7d2)}.blkey .blbot{display:inline-block;width:14px;height:8px;margin-right:8px;border-radius:2px;background:var(--ch-sim,#d95926)}
+.botladder .cta{margin-top:16px}
+.bltable{width:100%;border-collapse:collapse}.bltable th,.bltable td{padding:9px 8px;text-align:center;border-bottom:1px solid var(--line,#304655)}
+.bltable th{font-size:13px;font-weight:600;color:var(--text-2,#b4c7d2)}.bltable .l{text-align:left;overflow-wrap:anywhere}.bltable tr.me td{background:rgba(57,135,229,.16);font-weight:700}
+.blbadge{display:inline-flex;align-items:center;gap:6px;font-weight:700}.blnone{color:var(--text-2,#b4c7d2)}
+.s1card{margin:0 0 18px}.s1grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}.s1grid .s1card{margin:0}.s1wide{grid-column:1/-1}
+.panel.s1card h2{margin:0 0 6px}.panel.s1card .note{font-size:14px;margin:0 0 8px;color:var(--text-2,#b4c7d2)}
+.s1list{list-style:none;margin:0;padding:0}.s1list li{padding:10px 0;border-bottom:1px solid var(--line,#304655);line-height:1.6}.s1list li:last-child{border-bottom:0}
+.s1badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--gold,#78d7cf);color:var(--gold-ink,#09252a)}
+.s1tip{margin:10px 0 0;color:var(--text,#eef5f8)}
+.s1more{margin-bottom:18px}.s1more>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 18px;border:1px solid var(--line,#304655);border-radius:14px;cursor:pointer;font-weight:700;color:var(--text,#eef5f8);list-style:none}.s1more>summary::-webkit-details-marker{display:none}.s1more>summary::after{content:"+";font-size:24px;color:var(--gold,#78d7cf)}.s1more[open]>summary{margin-bottom:18px}.s1more[open]>summary::after{content:"–"}
+.s1squad{margin:0;padding-left:20px}.s1squad li{padding:6px 0}.s1squad li span{display:inline-block;min-width:110px}.s1squad li b{margin-right:10px}.s1squad small{color:var(--text-2,#b4c7d2)}.s1style{font-size:14px;color:var(--text-2,#b4c7d2);margin-top:2px}.s1style strong{color:var(--gold,#78d7cf)}
+@media(max-width:720px){.s1grid{grid-template-columns:minmax(0,1fr)}.botladder{padding:18px 16px}.bltable th,.bltable td{padding:9px 5px}}
+.botladder .blmissed{margin-top:12px;font-size:15px;color:var(--text-2,#b4c7d2)}

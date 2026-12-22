@@ -14,8 +14,12 @@ check(count($s['selected']['rows'])===2,'UK month boundary');
 $s=sim1Periods($db,2025,'season:2025');
 check(count($s['selected']['rows'])===3,'season includes unfinished fixtures for completion status');
 check(sim1Periods($db,2025,'invalid')['key']==='week:2025:1','invalid selection fallback');
-$html=renderSim1Periods(sim1Periods($db,2025,'month:2025-09'));
-check(str_contains($html,'value="month:2025-09" selected'),'selected month retained');
+foreach(['week:2025:1'=>[2025,'gw1'],'month:2025-09'=>[2025,'2025-09'],'month:2026-02'=>[2025,'2026-02'],'season:2025'=>[2025,'season']] as $k=>$v){
+ check(sim1PickerKey($k)===$v,'picker key for '.$k);check(sim1PeriodKey(...$v)===$k,'link key for '.$k);
+}
+$html=renderSim1Periods($db,sim1Periods($db,2025,'month:2025-09'));
+check(str_contains($html,'<strong>September 2025</strong>'),'selected month retained');
+check(str_contains($html,'period=week:2025:'),'links keep the week address');
 $db->exec('DROP TABLE fixture_gameweeks');
 check(sim1Periods($db,2025)['key']==='season:2025','unmapped data defaults safely');
 echo "SIM1 period checks passed\n";
