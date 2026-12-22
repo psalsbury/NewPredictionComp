@@ -125,3 +125,8 @@ a.periodbararrow:hover{background:var(--ink-2,#1b2c3b)}
 .records dd span{display:block;font-size:12px;opacity:.75;margin-top:2px}
 .records{scroll-margin-top:84px}
 .perfjumps button{flex:1 1 28%}
+
+/* Share your week: one line under the period bar, always the same height */
+.weekshare{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:8px;padding:0 4px;font-size:15px;color:var(--text-2,#c0cdd6)}
+.weeksharebtn{flex:none;min-height:44px;padding:0 16px;border:1px solid #40596a;border-radius:10px;background:none;color:var(--gold,#78d7cf);font:600 15px var(--font,system-ui);cursor:pointer}
+.weeksharebtn:hover{background:var(--ink-2,#1b2c3b)}.resultsloading .weekshare{opacity:.45;pointer-events:none}

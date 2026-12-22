@@ -47,9 +47,12 @@ if($view==='results'&&$uid>0){
  $rp=$resultsPeriod;$resultsTab=in_array($_GET['tab']??'',['performance','odds'],true)?$_GET['tab']:'matches';
  $rpHref=function(string $k)use($resultsTab){$q=[];if($k!=='season')$q['period']=$k;if($resultsTab!=='matches')$q['tab']=$resultsTab;return '/my-results'.($q?'?'.http_build_query($q):'');};
  // Compact period bar under the tabs; assets/results-period.js swaps the results in place (no reload, no jump).
- $picker='<section id="resultsPeriod" class="resultsperiod" aria-label="Results period">'.pc_period_bar_html($db,$seasonYear,$rp['key'],$rpHref).'</section>';
+ // Share your week: the gameweek being viewed, otherwise the latest one.
+ require_once __DIR__.'/inc/week-card.php';$shareWeek=$rp['kind']==='gameweek'?(int)$rp['gw']:null;
+ $weekShare=pcWeekShareHtml(pcWeekCard($db,$uid,$user,$shareWeek===null?$fixtureSeason:(int)$rp['season'],$shareWeek??$selectedFixtureWeek,$myLeagues,$seasonStart,$seasonEnd,$shareWeek!==null),$shareWeek);
+ $picker='<section id="resultsPeriod" class="resultsperiod" aria-label="Results period">'.pc_period_bar_html($db,$seasonYear,$rp['key'],$rpHref).$weekShare.'</section>';
  $html=str_replace('<section id="performancePanel"',$picker.'<section id="performancePanel"',$html);
- $html=str_replace('</head>','<link rel="stylesheet" href="/assets/results-period.css?v=8"></head>',$html);
+ $html=str_replace('</head>','<link rel="stylesheet" href="/assets/results-period.css?v=9"></head>',$html);
  $oddsPeriod=['start'=>$rp['start_utc'],'end'=>$rp['end_utc']]+($rp['kind']==='gameweek'?['season'=>(int)$rp['season'],'week'=>(int)$rp['gw']]:[]);
  $oddsPanel='<section id="oddsPanel" class="performancebody" role="tabpanel" aria-labelledby="oddsTab" hidden>'.renderPersonalOddsResults(personalOddsResults($db,$uid,$seasonYear,$oddsPeriod),$rp['title']).'</section>';
  $html=str_replace('<section id="performancePanel"',$oddsPanel.'<section id="performancePanel"',$html);

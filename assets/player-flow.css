@@ -19,6 +19,5 @@
 .flowleagues .homefeatureactions{margin-top:16px}
 @media(max-width:720px){.flowhome.flowstrip{padding:6px 14px;gap:0 16px}.flowstrip .flowhello{flex-basis:100%;margin-top:6px}}
 body.home-screen #predict>.matchweeksummary{margin-top:16px}
-body.home-screen #predict>.weekshare{margin-bottom:16px}
 /* Room for the App Store badge in the signed-in strip on phones */
 @media(max-width:720px){.flowstrip .wideonly{display:none}.flowhome.flowstrip,body.home-screen .flowhome.flowstrip{column-gap:10px}}

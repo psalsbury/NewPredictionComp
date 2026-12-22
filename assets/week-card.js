@@ -48,7 +48,7 @@
   btn.textContent=copied?'Image saved · text copied':'Image saved';setTimeout(()=>{btn.textContent=old},3000);
  }
  window.shareWeekCard=async function(btn){
-  const c=window.PC&&PC.weekCard;if(!c)return;
+  const c=JSON.parse(btn.dataset.week);
   const old=btn.textContent;btn.disabled=true;btn.textContent='Making your card…';
   try{
    const blob=await make(c);
