@@ -8,6 +8,7 @@ $target=$view==='results'?'historyDialog':($view==='leagues'?'leaguesDialog':'pr
 if($uid<1&&$view!=='leagues')$target='authDialog';
 $found=false;
 $html=preg_replace_callback('/<dialog id="'.$target.'">(.*?)<\/dialog>/s',function($m)use(&$found,$view){$found=true;$body=preg_replace('/<button[^>]*class="closex"[^>]*>.*?<\/button>/s','<a class="pageback" href="/#predict">← Predictions</a>',$m[1],1);if(in_array($view,['results','leagues'],true)){$body=preg_replace('/<a class="pageback"[^>]*>.*?<\/a>/s','',$body,1);$body=preg_replace('/<div class="sectionlabel">.*?<\/div>/s','',$body,1);$body=preg_replace('/<h2>(.*?)<\/h2>/s','<h1 class="playerpagetitle">$1</h1>',$body,1);}return ($view==='results'?resultsNavigation('/my-results'):'').'<section id="'.htmlspecialchars($GLOBALS['target']).'" class="standalonepanel">'.$body.'</section>';},$html);
+if($view==='results')$html=str_replace('<main class="main">','<main class="main resultspage">',$html);
 if(!$found){http_response_code(500);exit('Could not load page');}
 $title=['results'=>'My results','leagues'=>'My leagues','account'=>'Account'][$view];
 $html=preg_replace('/<title>.*?<\/title>/s','<title>'.$title.' | PredictionComp</title>',$html,1);
@@ -39,7 +40,7 @@ if($view==='leagues'&&($selectedLeagueId||isset($_GET['global']))){
 $html=str_replace('</head>',$css.'</head>',$html);
 if($view==='results'&&$uid>0){
  require_once __DIR__.'/inc/results-odds.php';require_once __DIR__.'/inc/awards.php';
- $html=preg_replace('/(<div class="historylist" id="matchesPanel"[^>]*>)/','$1'.str_replace(['\\','$'],['\\\\','\\$'],pcAwardsHtml(pcAwardsFor($db,$uid),'Your awards','No awards yet. Win a gameweek, land a hat-trick of exact scores or hit the jackpot with your joker.')),$html,1);
+ $html=preg_replace('/(<div class="historylist" id="matchesPanel"[^>]*>)/','$1'.str_replace(['\\','$'],['\\\\','\\$'],pcAwardsHtml(pcAwardsFor($db,$uid),'Your awards','None yet.')),$html,1);
  $oddsTab='<button type="button" id="oddsTab" role="tab" aria-controls="oddsPanel" aria-selected="false" tabindex="-1" onclick="showResultsTab(\'odds\')">£1 a match</button>';
  $html=preg_replace_callback('/(<button\b[^>]*id="performanceTab"[^>]*>.*?<\/button>)/s',fn($m)=>$m[1].$oddsTab,$html,1);
  // One period (Season / Month / Gameweek) for all three tabs; $resultsPeriod comes from inc/home-data.php.
@@ -48,7 +49,7 @@ if($view==='results'&&$uid>0){
  // Compact period bar under the tabs; assets/results-period.js swaps the results in place (no reload, no jump).
  $picker='<section id="resultsPeriod" class="resultsperiod" aria-label="Results period">'.pc_period_bar_html($db,$seasonYear,$rp['key'],$rpHref).'</section>';
  $html=str_replace('<section id="performancePanel"',$picker.'<section id="performancePanel"',$html);
- $html=str_replace('</head>','<link rel="stylesheet" href="/assets/results-period.css?v=7"></head>',$html);
+ $html=str_replace('</head>','<link rel="stylesheet" href="/assets/results-period.css?v=8"></head>',$html);
  $oddsPeriod=['start'=>$rp['start_utc'],'end'=>$rp['end_utc']]+($rp['kind']==='gameweek'?['season'=>(int)$rp['season'],'week'=>(int)$rp['gw']]:[]);
  $oddsPanel='<section id="oddsPanel" class="performancebody" role="tabpanel" aria-labelledby="oddsTab" hidden>'.renderPersonalOddsResults(personalOddsResults($db,$uid,$seasonYear,$oddsPeriod),$rp['title']).'</section>';
  $html=str_replace('<section id="performancePanel"',$oddsPanel.'<section id="performancePanel"',$html);

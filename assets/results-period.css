@@ -39,7 +39,9 @@ a.periodbararrow:hover{background:var(--ink-2,#1b2c3b)}
 .standalonepanel .performancebody{padding-top:16px}
 .standalonepanel #matchesPanel{padding-top:16px}
 
-/* Awards: one tidy row */
+/* Awards: one tidy row; any that don't fit are behind "See all" */
+.standalonepanel .awardbadge{height:36px;padding:0 12px;justify-content:center}
+@media(min-width:481px){.standalonepanel .awardlist{height:36px;overflow:hidden}}
 .standalonepanel .awardsbox h3{font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3,#94a7b5)}
 
 @media(max-width:720px){

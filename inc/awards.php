@@ -22,31 +22,33 @@ function pcAwardsForPeriod(PDO $db,string $period,array $fixtureIds=[]):array{
   WHERE (a.period=? OR (a.award='joker_hit' AND a.fixture_id IN ($ids))) AND ".pc_listed_sql()." ORDER BY a.award,u.display_name");
  $q->execute([$period]);return pcAwardsCondensed($q->fetchAll(PDO::FETCH_ASSOC));
 }
-function pcAwardBadge(array $a,bool $withName=false):string{
+// One small label per award: "×2" for repeats, or the winner's name in a recap. The full detail is on /awards.
+function pcAwardBadge(array $a,bool $withName=false,int $times=1):string{
  $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
- return '<li class="awardbadge award-'.$e($a['award']).'" title="'.$e($a['detail']).'"><b>'.pcAwardArt($a['award'],22).$e($a['label']).'</b><small>'.($withName?$e($a['display_name']).' · ':'').$e($a['detail']).'</small></li>';
+ return '<li class="awardbadge award-'.$e($a['award']).'" title="'.$e($a['detail']).'"><b>'.pcAwardArt($a['award'],22).$e($a['label']).($times>1?' <i>×'.$times.'</i>':'').'</b>'.($withName?'<small>'.$e($a['display_name']).'</small>':'').'</li>';
 }
 function pcAwardsHtml(array $awards,string $title='Your awards',string $empty=''):string{
- if(!$awards)return $empty===''?'':'<section class="awardsbox"><h3>'.htmlspecialchars($title).' <a href="/awards">See all awards →</a></h3><p class="awardsempty">'.htmlspecialchars($empty).'</p></section>';
- return '<section class="awardsbox"><h3>'.htmlspecialchars($title).' <a href="/awards">See all awards →</a></h3><ul class="awardlist">'.implode('',array_map('pcAwardBadge',$awards)).'</ul></section>';
+ if(!$awards&&$empty==='')return '';
+ $n=array_count_values(array_column($awards,'award'));$first=[];foreach($awards as $a)$first[$a['award']]??=$a;
+ return '<section class="awardsbox"><h3>'.htmlspecialchars($title).' <a href="/awards">See all →</a></h3>'.($awards?'<ul class="awardlist">'.implode('',array_map(fn($a)=>pcAwardBadge($a,false,$n[$a['award']]),$first)).'</ul>':'<p class="awardsempty">'.htmlspecialchars($empty).'</p>').'</section>';
 }
-// Every award there is, in the order the awards page shows them: key => [icon, name, how to win it, group].
+// Every award there is, in the order the awards page shows them: key => [icon, name, a few words, group, how to win it].
 function pcAwardCatalogue():array{return [
- 'top_week'=>['','Gameweek No. 1','Score more points than every single bot in a gameweek.','bots'],
- 'top_month'=>['','Monthly No. 1','Score more points than every single bot in a calendar month.','bots'],
- 'top_season'=>['','Season No. 1','Score more points than every single bot over the whole season.','bots'],
- 'beat_sim5'=>['','Beat SIM5','Outscore every SIM5 bot in a gameweek. They guess at random.','levels'],
- 'beat_sim4'=>['','Beat SIM4','Outscore every SIM4 bot in a gameweek.','levels'],
- 'beat_sim3'=>['','Beat SIM3','Outscore every SIM3 bot in a gameweek.','levels'],
- 'beat_sim2'=>['','Beat SIM2','Outscore every SIM2 bot in a gameweek.','levels'],
- 'beat_sim1'=>['','Beat SIM1','Outscore every SIM1 bot in a gameweek. They are the strongest.','levels'],
- 'gw_winner'=>['🥇','Gameweek winner','Score the most points of any player in a gameweek.','week'],
- 'hat_trick'=>['🔥','Hat-trick','Get three or more exact scores in one gameweek.','week'],
- 'perfect'=>['💯','Perfect week','Get every result right in a gameweek (at least 8 matches).','week'],
- 'joker_hit'=>['🃏','Joker jackpot','Get the exact score on your joker match.','week'],
- 'sim1_slayer'=>['🤖','SIM1 slayer','Beat the average SIM1 bot three gameweeks running.','week'],
- 'month_best'=>['🏆','Player of the month','Score the most points of any player in a month (at least 5 picks).','month'],
- 'month_shot'=>['🎯','Exact score of the month','Call the most unlikely exact score of the month.','month'],
+ 'top_week'=>['','Gameweek No. 1','Beat every bot in a gameweek','bots','Score more points than every single bot in a gameweek.'],
+ 'top_month'=>['','Monthly No. 1','Beat every bot in a month','bots','Score more points than every single bot in a calendar month.'],
+ 'top_season'=>['','Season No. 1','Beat every bot all season','bots','Score more points than every single bot over the whole season.'],
+ 'beat_sim5'=>['','Beat SIM5','Easiest','levels','Outscore every SIM5 bot in a gameweek.'],
+ 'beat_sim4'=>['','Beat SIM4','Easy','levels','Outscore every SIM4 bot in a gameweek.'],
+ 'beat_sim3'=>['','Beat SIM3','Medium','levels','Outscore every SIM3 bot in a gameweek.'],
+ 'beat_sim2'=>['','Beat SIM2','Hard','levels','Outscore every SIM2 bot in a gameweek.'],
+ 'beat_sim1'=>['','Beat SIM1','Hardest','levels','Outscore every SIM1 bot in a gameweek.'],
+ 'gw_winner'=>['🥇','Gameweek winner','Top player of the week','players','Score the most points of any player in a gameweek.'],
+ 'hat_trick'=>['🔥','Hat-trick','3 exact scores in a week','players','Get three or more exact scores in one gameweek.'],
+ 'perfect'=>['💯','Perfect week','Every result right','players','Get every result right in a gameweek (at least 8 matches).'],
+ 'joker_hit'=>['🃏','Joker jackpot','Exact score on your joker','players','Get the exact score on your joker match.'],
+ 'sim1_slayer'=>['🤖','SIM1 slayer','Beat SIM1 3 weeks running','players','Beat the average SIM1 bot three gameweeks running.'],
+ 'month_best'=>['🏆','Player of the month','Top player of the month','players','Score the most points of any player in a month (at least 5 picks).'],
+ 'month_shot'=>['🎯','Exact score of the month','The boldest correct score','players','Call the most unlikely exact score of the month.'],
 ];}
 // Top of the Bots artwork: a robot DJ on a record. Black vinyl = gameweek, silver disc = month, gold disc = season.
 function pcTopBotsIcon(string $award,int $size=112):string{

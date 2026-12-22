@@ -34,7 +34,20 @@ function footballMenu(string $class=''):string {
  return '<details class="footballmenu '.$class.(playerSection()==='football'?' current':'').'"><summary>Football <span aria-hidden="true">⌄</span></summary><div class="footballitems"><a href="/table">Premier League table</a><a href="/fixtures">Fixtures</a><a href="/results">Match results</a><a href="/clubs">Clubs</a><a href="/prediction-guides">Prediction guides</a><a href="/how-it-works">How it works</a></div></details>';
 }
 
-function siteHeaderNavigation(string $accountLabel='Account'):void {
+// Signed-in player's name for the header, read-only, so the menu keeps its place from page to page. '' when signed out.
+function headerPlayerName():string {
+ $raw=(string)($_COOKIE['pc_token']??'');if($raw==='')return '';
+ try{
+  require_once __DIR__.'/inc/config.php';
+  $db=new PDO('sqlite:file:'.pc_db_path().'?mode=ro',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_TIMEOUT=>2]);
+  $device=str_starts_with($raw,'s_');
+  $q=$db->prepare($device?'SELECT u.display_name FROM user_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?':'SELECT display_name FROM users WHERE token=?');
+  $q->execute([$device?pc_session_hash($raw):$raw]);return (string)$q->fetchColumn();
+ }catch(Throwable $e){return '';}
+}
+
+function siteHeaderNavigation(?string $accountLabel=null):void {
+ $accountLabel??=headerPlayerName()?:'Sign in';
  $links='';
  foreach(['predictions'=>['/#predict','Play'],'leagues'=>['/leagues','Leagues'],'results'=>['/my-results','My results']] as $key=>[$url,$label])
   $links.='<a href="'.$url.'"'.($key===playerSection()?' aria-current="page"':'').'>'.$label.'</a>';

@@ -1,51 +1,59 @@
 /* /awards */
 *{box-sizing:border-box}body{margin:0}
-.awardspage,body>footer{max-width:980px;margin:auto;padding:30px 24px}
-.awardspage h1{margin:0 0 6px;font-size:clamp(30px,5vw,42px);line-height:1.15}
+body>footer{max-width:980px;margin:auto;padding:30px 24px}
 .awardcount{margin:0;color:var(--text-2)}.awardcount strong{color:var(--text)}
 .awardcount a{color:var(--gold)}
 .awardbar{max-width:420px;height:8px;margin-top:12px;border-radius:99px;background:var(--ink-3);overflow:hidden}
 .awardbar span{display:block;height:100%;border-radius:99px;background:var(--gold)}
 .awardgroup{margin-top:34px}
 .awardhead h2{margin:0 0 12px;font-size:25px}
-.awardgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.award{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0;margin:0;padding:20px 16px;border:1px solid var(--line);border-radius:16px;background:var(--ink-1);text-align:center}
-.award.got{border-color:var(--gold-line)}
-.awardart{display:grid;place-items:center;height:112px}
-.awardemoji{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--ink-3);font-size:42px;line-height:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.awardgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.awardgrid li{display:flex;min-width:0;margin:0;padding:0}
+button.award{position:relative;display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;gap:3px;padding:16px 10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--ink-1);color:var(--text);font:500 14px/1.35 var(--font,system-ui);text-align:center;cursor:pointer}
+button.award:hover{background:var(--ink-2)}
+button.award:focus-visible,.awardclose:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.award.got{border-color:var(--gold-line)}
+button.award strong{font:700 20px/1.15 var(--display,inherit)}
+button.award small{font-size:14px;color:var(--text-2)}
+.awardart{display:grid;place-items:center;height:92px;margin-bottom:7px}
+.awardart svg{width:92px;height:92px}
+.awardemoji{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--ink-3);font-size:38px;line-height:1}
 .award.got .awardemoji{background:var(--gold-soft);box-shadow:0 0 0 2px var(--gold)}
 .award.notyet .awardart{filter:grayscale(1);opacity:.45}
-.group-bots .award.notyet .awardart{filter:saturate(.55);opacity:.7}
-.awardtext h3{margin:0 0 4px;font-size:21px;line-height:1.2}
-.awardtext p{margin:0;font-size:15px;line-height:1.45;color:var(--text-2)}
-.awardtext .awardstate{margin-top:8px;color:var(--text-3)}
-.award.got .awardstate{color:var(--text)}.awardstate b{color:var(--gold)}
-.awardtext .awardrace{margin-top:8px}.awardrace b{color:var(--text)}
-.awardtext .awardholders{margin-top:6px;font-size:13px;color:var(--text-3)}
-.awardtext details{margin-top:4px;font-size:14px;color:var(--text-2)}
-.awardtext summary{cursor:pointer;min-height:36px;line-height:36px;color:var(--gold)}
-.awardtext details ul{margin:0;padding:0;list-style:none}.awardtext details li{margin:0;padding:4px 0}
-.awardnote{margin:30px 0 0;max-width:680px;font-size:14px;color:var(--text-3)}
+.group-bots .award.notyet .awardart,.group-levels .award.notyet .awardart{filter:saturate(.5);opacity:.65}
+.awardwon{position:absolute;top:8px;right:8px;min-width:26px;padding:0 7px;border-radius:99px;background:var(--gold);color:#07231f;font:800 14px/26px var(--font,system-ui)}
+.group-levels .awardgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
 /* Top of the Bots: 1970s chart-show stage */
 .group-bots{padding:0 18px 18px;border-radius:20px;background:#22123f;overflow:hidden}
-.group-bots .awardhead{position:relative;margin:0 -18px 18px;padding:26px 24px 34px;background:#2a1650}
+.group-bots .awardgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.group-bots .awardhead{position:relative;margin:0 -18px 18px;padding:20px 24px 32px;background:#2a1650}
 .group-bots .awardhead:after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(#e8413c 0 4px,#f58a2c 4px 8px,#ffd23f 8px 12px,#35c4c9 12px)}
 .group-bots h2{margin:0;font-size:clamp(38px,8vw,60px);line-height:.95;font-style:italic;text-transform:uppercase;color:#ffd23f;text-shadow:2px 2px 0 #e8413c,4px 4px 0 #ff4f9a}
-.group-bots .awardhead p{margin:12px 0 0;color:#e9def9}
-.group-bots .award{background:#170b2c;border-color:#4a3278}
-.group-bots .award.got{border-color:#ffd23f}
-.group-bots .awardtext p{color:#cfc3e6}.group-bots .awardtext .awardholders,.group-bots .award.notyet .awardstate{color:#a797c6}.group-bots .awardrace b{color:#fff}
-.awardhead p{margin:-6px 0 14px;color:var(--text-2)}
-.award .sharecardbtn{min-height:40px;margin-top:10px;padding:6px 18px;border:1px solid var(--gold-line);border-radius:10px;background:transparent;color:var(--gold);font:700 14px var(--font,inherit);cursor:pointer}
-.group-levels .awardgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
-.group-levels .award{padding:18px 10px}
-.group-levels .award.notyet .awardart{filter:saturate(.5);opacity:.55}
-.group-bots .award .sharecardbtn{border-color:#ffd23f;color:#ffd23f}
-@media(min-width:721px) and (max-width:940px){.group-levels .awardgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.group-bots button.award{background:#170b2c;border-color:#4a3278}.group-bots button.award:hover{background:#21113d}
+.group-bots button.award.got{border-color:#ffd23f}.group-bots .awardwon{background:#ffd23f}
+.group-bots button.award small{color:#cfc3e6}
+/* Pop-up with the full story of one award */
+.awardpop{width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 40px);margin:auto;padding:0;overflow-y:auto;border:1px solid var(--line);border-radius:18px;background:var(--ink-1);color:var(--text)}
+.awardpop::backdrop{background:rgba(3,8,13,.72)}
+.awardpop .award{position:relative;padding:26px 22px 24px;text-align:center}
+.awardpop .awardart{height:132px;margin-bottom:12px}.awardpop .awardart svg{width:132px;height:132px}
+.awardpop h2{margin:0 0 6px;font:700 28px/1.1 var(--display,inherit);text-transform:uppercase}
+.awardpop h3{margin:16px 0 4px;font-size:15px;color:var(--gold)}
+.awardpop p{margin:0;font-size:16px;line-height:1.45;color:var(--text-2)}
+.awardpop p.awardrace{margin-top:12px}.awardrace b{color:var(--text)}
+.awardpop ul{margin:0;padding:0;list-style:none}.awardpop li{margin:0;padding:3px 0;font-size:15px}
+.awardpop p.awardholders{margin-top:14px;font-size:14px;color:var(--text-3)}
+.awardclose{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--text-2);font-size:28px;line-height:1;cursor:pointer}
+.awardpop .sharecardbtn{min-height:44px;margin-top:16px;padding:6px 26px;border:1px solid var(--gold-line);border-radius:10px;background:transparent;color:var(--gold);font:700 15px var(--font,inherit);cursor:pointer}
+.botspop{background:#22123f;border-color:#4a3278}
 @media(max-width:720px){
- .awardspage,body>footer{padding:16px}
- .awardgrid,.group-levels .awardgrid{grid-template-columns:1fr;gap:10px}
- .award{flex-direction:row;align-items:flex-start;text-align:left;gap:14px;padding:14px}
- .awardart{height:auto;flex:0 0 72px}.awardart svg{width:80px;height:80px}.awardemoji{width:60px;height:60px;font-size:30px}
- .group-bots{padding:0 10px 10px}.group-bots .awardhead{margin:0 -10px 12px;padding:22px 18px 32px}
+ body>footer{padding:16px}
+ .awardgroup{margin-top:26px}
+ .awardgrid,.group-levels .awardgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .group-levels .awardgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ button.award{padding:12px 6px}button.award strong{font-size:18px}
+ .awardart{height:72px}.awardart svg{width:72px;height:72px}.awardemoji{width:62px;height:62px;font-size:31px}
+ .group-bots{padding:0 8px 8px}.group-bots .awardhead{margin:0 -8px 8px;padding:18px 16px 30px}
+ .group-bots .awardgrid{gap:6px}.group-bots button.award{padding:12px 4px}
 }

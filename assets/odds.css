@@ -140,3 +140,4 @@
 .awardbadge b .topbots{width:20px;height:20px;margin-right:6px;vertical-align:-4px}
 .awardsbox h3 a{margin-left:8px;font:600 13px var(--font,system-ui);letter-spacing:0;text-transform:none;color:var(--gold,#78d7cf);text-decoration:none}
 .awardsbox h3 a:hover{text-decoration:underline}
+.awardbadge b{display:flex;align-items:center;gap:6px;white-space:nowrap}.awardbadge b svg{flex:none;width:20px;height:20px;margin:0}.awardbadge i{font-style:normal;color:var(--text,#eef5f8)}
