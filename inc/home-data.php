@@ -104,7 +104,7 @@ if(!isset($leaderPeriodList[$leaderPeriod])||!$leaderPeriodList[$leaderPeriod]['
 $leaderPeriodInfo=$leaderPeriodList[$leaderPeriod];
 $leaderTitle=$leaderPeriodInfo['title'];$leaderStart=$leaderPeriodInfo['start'];$leaderEnd=$leaderPeriodInfo['end'];
 $leaderFixtureSql=pc_period_fixture_sql($leaderPeriodInfo,'f');
-$leagues=$db->prepare("SELECT l.id,l.name,l.code,(SELECT COUNT(*) FROM league_members mc WHERE mc.league_id=l.id) member_count FROM leagues l JOIN league_members m ON m.league_id=l.id WHERE m.user_id=? ORDER BY l.created_at DESC");$leagues->execute([$uid]);$myLeagues=$leagues->fetchAll(PDO::FETCH_ASSOC);
+$leagues=$db->prepare("SELECT l.id,l.name,l.code,l.owner_user_id,(SELECT COUNT(*) FROM league_members mc WHERE mc.league_id=l.id) member_count FROM leagues l JOIN league_members m ON m.league_id=l.id WHERE m.user_id=? ORDER BY l.created_at DESC");$leagues->execute([$uid]);$myLeagues=$leagues->fetchAll(PDO::FETCH_ASSOC);
 $selectedLeagueId=(int)($_GET['league']??0);$selectedLeague=null;
 foreach($myLeagues as $ml){if((int)$ml['id']===$selectedLeagueId){$selectedLeague=$ml;break;}}
 if(!$selectedLeague)$selectedLeagueId=0;

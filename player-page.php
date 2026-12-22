@@ -59,7 +59,6 @@ $script='<script>selectPlayerTab('.json_encode($view).');';
 if($view==='results'&&$uid>0)$script.='showResultsTab('.json_encode($resultsTab).');';
 if($target==='leaguesDialog')$script.='function closeLeagues(){}function openLeagues(){document.getElementById("leaguesDialog").scrollIntoView({block:"start"});selectPlayerTab("leagues")}';
 $script.='document.querySelectorAll(".playernav a").forEach(a=>a.removeAttribute("onclick"));';
-if($view==='leagues'&&($selectedLeagueId||isset($_GET['global'])))$script.='document.querySelectorAll("#leader button.leagueviewbtn").forEach(b=>{b.textContent="Manage league"});';
 $script.='</script>';
 if($view==='results'&&$uid>0)$script.='<script src="/assets/results-period.js?v=3" defer></script>';
 $html=str_replace('</body>',$script.'</body>',$html);

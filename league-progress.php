@@ -20,8 +20,3 @@ function friendLeagueProgress(PDO $db,int $leagueId,int $viewerId,DateTimeImmuta
  return ['members'=>$rows,'you'=>$mine,'week_label'=>$single?'':$label,'has_week'=>$weekStart!==null,'single'=>$single];
 }
 function leagueMovementHtml(int $move):string{return '<span class="leaguemove '.($move>0?'up':($move<0?'down':'same')).'" aria-label="'.($move>0?'Up '.$move.' places':($move<0?'Down '.abs($move).' places':'No change')).'">'.($move>0?'↑ '.$move:($move<0?'↓ '.abs($move):'—')).'</span>';}
-function leaguePersonalHtml(array $progress):string{
- $m=$progress['you'];if(!$m)return '';
- if(!empty($progress['single']))return '<div class="leaguepersonal"><div><strong>#'.$m['rank'].'</strong><span>Your position</span></div><div><strong>'.$m['pts'].'</strong><span>Points this gameweek</span></div><div><strong>'.($m['gap']?$m['gap'].' pts':'Leading').'</strong><span>'.($m['gap']?'to next position':'joint or outright').'</span></div></div><p class="leagueprogressnote">Points from this gameweek’s finished matches, using current league members. Equal points share a position.</p>';
- return '<div class="leaguepersonal"><div><strong>#'.$m['rank'].'</strong><span>Your position</span></div><div><strong>'.$m['round_pts'].'</strong><span>Points this week</span></div><div><strong>'.($m['gap']?$m['gap'].' pts':'Leading').'</strong><span>'.($m['gap']?'to next position':'joint or outright').'</span></div></div><p class="leagueprogressnote">'.htmlspecialchars($progress['week_label']).' · Movement since the start of this week, using current league members. Equal points share a position.</p>';
-}

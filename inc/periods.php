@@ -58,18 +58,8 @@ function pc_current_gameweek(PDO $db, int $seasonYear): ?array {
     return $gws ? end($gws) : null;
 }
 
-/** Compact data for the browser (friends league dialog). */
-function pc_periods_client(PDO $db, int $seasonYear): array {
-    $out = [];
-    foreach (pc_periods($db, $seasonYear) as $p) {
-        if (!$p['started']) continue;
-        $out[] = ['key' => $p['key'], 'kind' => $p['kind'], 'title' => $p['title'], 'short' => $p['short'], 'range' => $p['range']];
-    }
-    return $out;
-}
-
 /**
- * Period picker: Season | Month | Gameweek tabs, then a ‹ prev · title + select · next › stepper for months and gameweeks.
+ * Period picker: Season | Month | Gameweek tabs, then a ‹ prev · title (tap it to choose) · next › stepper for months and gameweeks.
  * $href(string $key): string returns the link for a period (already HTML-safe is not assumed; it is escaped here).
  */
 function pc_period_picker_html(PDO $db, int $seasonYear, string $currentKey, callable $href, string $label = 'league table'): string {
@@ -101,10 +91,10 @@ function pc_period_picker_html(PDO $db, int $seasonYear, string $currentKey, cal
             : '<span class="periodarrow disabled" aria-hidden="true">' . $sym . '</span>';
         $sub = $cur['kind'] === 'gameweek' ? $cur['range'] : '';
         if ($cur['kind'] === 'gameweek' && $cur['key'] === $gwDefault) $sub = trim($sub . ' · Latest');
-        $h .= '<div class="periodstep">' . $arrow($prev, '‹', 'Previous') . '<div class="periodnow"><strong>' . $e($cur['title']) . '</strong>' . ($sub !== '' ? '<small>' . $e($sub) . '</small>' : '');
-        $h .= '<label class="periodjump"><span class="sr-only">Choose ' . $unit . '</span><select onchange="if(this.value)location.href=this.value" aria-label="Choose ' . $unit . '">';
+        $h .= '<div class="periodstep">' . $arrow($prev, '‹', 'Previous') . '<div class="periodnow">';
+        $h .= '<label class="periodjump"><span><strong>' . $e($cur['title']) . '</strong><i aria-hidden="true">▾</i></span><select onchange="if(this.value)location.href=this.value" aria-label="Choose ' . $unit . '">';
         foreach (array_reverse($list) as $p) $h .= '<option value="' . $e($href($p['key'])) . '"' . ($p['key'] === $cur['key'] ? ' selected' : '') . '>' . $e($cur['kind'] === 'month' ? $p['title'] : $p['short'] . ($p['range'] ? ' · ' . $p['range'] : '')) . '</option>';
-        $h .= '</select></label></div>' . $arrow($next, '›', 'Next') . '</div>';
+        $h .= '</select></label>' . ($sub !== '' ? '<small>' . $e($sub) . '</small>' : '') . '</div>' . $arrow($next, '›', 'Next') . '</div>';
     }
     return $h . '</div>';
 }

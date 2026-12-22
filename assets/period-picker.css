@@ -11,7 +11,8 @@
 .periodnow{min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
 .periodnow strong{font:700 21px/1.1 var(--display,system-ui);letter-spacing:.3px;text-transform:uppercase;color:var(--text,#f5f8fa)}
 .periodnow small{font-size:12px;color:var(--text-2,#a8b3c3)}
-.periodjump select{margin-top:4px;min-height:34px;max-width:100%;border:1px solid #496077;border-radius:8px;background:#15283a;color:#f1f5fa;padding:4px 8px;font:600 13px var(--font,system-ui);cursor:pointer}
-.periodkinds a:focus-visible,.periodkinds button:focus-visible,.periodarrow:focus-visible,.periodjump select:focus-visible{outline:2px solid var(--gold,#f4c542);outline-offset:2px}
-.friendperiodpicker{margin:13px 0 6px}
+.periodjump{position:relative;display:block;max-width:100%;padding:4px 10px;cursor:pointer}.periodjump>span{display:inline-flex;align-items:center;gap:8px}.periodjump i{font-style:normal;font-size:15px;color:var(--gold,#78d7cf)}
+.periodjump select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.periodjump select option{background:#15283a;color:#f1f5fa}
+.periodpicker .periodnow small{letter-spacing:0;text-transform:none;font-weight:400;font-size:13px}
+.periodkinds a:focus-visible,.periodkinds button:focus-visible,.periodarrow:focus-visible,.periodjump:focus-within{outline:2px solid var(--gold,#f4c542);outline-offset:2px}
 @media(max-width:480px){.periodstep{grid-template-columns:38px minmax(0,1fr) 38px;gap:6px;padding:8px}.periodarrow{width:38px;height:38px;font-size:27px}.periodnow strong{font-size:19px}.periodpicker .periodkinds a,.periodpicker .periodkinds button{font-size:13px;min-height:40px}}
