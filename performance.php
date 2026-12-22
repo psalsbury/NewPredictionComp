@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/inc/charts.php';
 function predictionPoints(int $h,int $a,int $actualH,int $actualA):int{
  return pc_points($h,$a,$actualH,$actualA);
 }
@@ -22,6 +23,7 @@ function personalPerformance(PDO $db,int $uid,int $year,?array $period=null):arr
  $sum=0;$n=count($bots[(int)$r['id']]);foreach($bots[(int)$r['id']] as $b)$sum+=predictionPoints((int)$b['home_score'],(int)$b['away_score'],$h,$a);
  $stats['sim']['compared']++;$stats['sim'][$pts*$n>$sum?'wins':($pts*$n===$sum?'ties':'losses')]++;
  }}
+ $stats['form']=pcRecentForm($db,$uid);
  $stats['season']=seasonVsSim1($db,$uid,$year);
  $stats['table']=yourTable($db,$uid,$year);
  $stats['habits']=predictionHabits($db,$uid,$year);
@@ -73,6 +75,30 @@ function renderSeasonRace(array $w):void{
   echo '</tbody></table></details>';
  }else echo '<p>The graph appears once you have results from two gameweeks.</p>';
  echo '<p class="performancenote">The whole season, counting only matches you predicted. SIM1 is the average of the five expert bots. Joker doubles are left out on both sides.</p></section>';
+}
+// Points in each gameweek: a column for the player and a line across it for the SIM1 average.
+function renderWeekPoints(array $w):void{
+ $n=count($w);if($n<2)return;$num=fn($v)=>pcChNum((float)$v);
+ $top=max(array_map(fn($p)=>max($p['week'],$p['simWeek']),$w));
+ $step=1;foreach([1,2,3,4,5,6,8,10,15,20,25,50] as $step)if($step*4>=$top)break;$max=$step*4;
+ $beat=count(array_filter($w,fn($r)=>$r['played']&&$r['week']>$r['simWeek']));$played=count(array_filter($w,fn($r)=>$r['played']));
+ $slot=100/$n;$mid=fn($i)=>round($slot*($i+.5),2);
+ echo '<section class="performancepanel seasonrace sgweeks"><h3>Points each gameweek</h3><p class="sgsummary">You beat SIM1 in '.$beat.' of '.$played.' gameweeks.</p>';
+ echo '<div class="sglegend"><span><i class="wkyou"></i>You</span><span><i class="sgsim"></i>SIM1 average</span></div><div class="sgchart"><div class="sgplot">';
+ for($t=0;$t<=4;$t++)echo '<div class="sggrid" style="bottom:'.($t*25).'%"><span>'.($t*$step).'</span></div>';
+ echo '<div class="sgcursor" hidden></div>';
+ foreach($w as $i=>$r){if(!$r['played'])continue;
+  if($r['week']>0)echo '<i class="wkcol" style="left:'.$mid($i).'%;width:'.round($slot*.62,2).'%;height:'.round(100*$r['week']/$max,2).'%"></i>';
+  echo '<i class="wksim" style="left:'.$mid($i).'%;width:'.round($slot*.84,2).'%;bottom:'.round(100*$r['simWeek']/$max,2).'%"></i>';}
+ echo '<div class="sghits">';
+ foreach($w as $i=>$r){$text='Gameweek '.$r['gw'].': '.($r['played']?'you '.$r['week'].', SIM1 '.$num($r['simWeek']):'no picks');
+  echo '<button type="button" class="sghit" style="left:'.round($slot*$i,2).'%;width:'.round($slot,2).'%" data-x="'.$mid($i).'" data-text="'.pcCh($text).'" aria-label="'.pcCh($text).'"></button>';}
+ echo '</div></div><div class="sgx"><span>GW '.$w[0]['gw'].'</span><span>GW '.$w[$n-1]['gw'].'</span></div></div>';
+ echo '<p class="sgread" aria-live="polite">Tap or hover on the graph to see a gameweek.</p></section>';
+}
+function renderForm(array $s):void{
+ if(empty($s['form']))return;
+ echo '<section class="performancepanel formpanel"><h3>Your last '.count($s['form']).' predictions</h3>'.pcFormStrip($s['form']).'<div class="splitkey" aria-hidden="true"><span><i class="cs-exact"></i>5 exact score</span><span><i class="cs-right"></i>3 right result</span><span><i class="cs-miss"></i>0 missed</span></div><p class="performancenote">Newest on the right.</p></section>';
 }
 // "Your Premier League": the real table with the player's scores in place of the results they predicted.
 function yourTable(PDO $db,int $uid,int $year):?array{
@@ -128,14 +154,15 @@ function renderHabits(?array $h):void{
  if($h['n']<10){echo '<p>These appear once 10 matches you predicted have finished. You have '.$h['n'].' so far.</p></section>';return;}
  echo '<h4>Favourite scores</h4><table><thead><tr><th>You picked</th><th>Times</th><th>Came in</th></tr></thead><tbody>';
  foreach($h['scores'] as $s)echo '<tr><td>'.$e($s['score']).'</td><td>'.$s['used'].'</td><td>'.$s['hit'].'</td></tr>';
- echo '</tbody></table><h4>Home, draw or away</h4><table><thead><tr><th>Result</th><th>You picked</th><th>It happened</th></tr></thead><tbody>';
+ echo '</tbody></table><h4>Home, draw or away</h4>';
+ $hda=fn($c)=>[['Home win',$c[0],'home'],['Draw',$c[1],'draw'],['Away win',$c[2],'away']];
+ echo '<div class="splitrow"><small>You picked</small>'.pcSplitBar('You picked',$hda($h['picked']),true,false).'</div><div class="splitrow"><small>It happened</small>'.pcSplitBar('It happened',$hda($h['happened']),true,false).'</div><div class="splitkey" aria-hidden="true"><span><i class="cs-home"></i>Home win</span><span><i class="cs-draw"></i>Draw</span><span><i class="cs-away"></i>Away win</span></div>';
+ echo '<p>You predict '.number_format($h['goals'],1).' goals a match; there have been '.number_format($h['realGoals'],1).'.</p><details class="charttable"><summary>Show as a table</summary><table><thead><tr><th>Result</th><th>You picked</th><th>It happened</th></tr></thead><tbody>';
  foreach(['Home win','Draw','Away win'] as $i=>$label)echo '<tr><td>'.$label.'</td><td>'.$pc($h['picked'][$i]).'%</td><td>'.$pc($h['happened'][$i]).'%</td></tr>';
- echo '<tr><td>Goals per match</td><td>'.number_format($h['goals'],1).'</td><td>'.number_format($h['realGoals'],1).'</td></tr></tbody></table>';
+ echo '<tr><td>Goals per match</td><td>'.number_format($h['goals'],1).'</td><td>'.number_format($h['realGoals'],1).'</td></tr></tbody></table></details>';
  foreach(['best'=>'Clubs you read best','worst'=>'Clubs you read worst'] as $key=>$title){
   if(!$h[$key])continue;
-  echo '<h4>'.$title.'</h4><table><thead><tr><th>Club</th><th>Right result</th><th>Points</th></tr></thead><tbody>';
-  foreach($h[$key] as $c)echo '<tr><td>'.$e($c['club']).'</td><td>'.$c['right'].' of '.$c['n'].'</td><td>'.$c['pts'].'</td></tr>';
-  echo '</tbody></table>';}
+  echo '<h4>'.$title.'</h4>'.pcPlainBars(array_map(fn($c)=>[$c['club'],$c['right']/$c['n'],$c['right'].' of '.$c['n'],'you'],$h[$key]),1);}
  echo '<p class="performancenote">This season, from the '.$h['n'].' finished matches you predicted. Joker doubles are not counted. A club needs 4 of your predictions to be ranked.</p></section>';
 }
 // "What if": how other ways of picking would have scored on the matches the player predicted.
@@ -167,10 +194,10 @@ function renderWhatIf(?array $w):void{
  echo '<section class="performancepanel whatif"><h3>What if?</h3>';
  if($w['n']<10){echo '<p>This appears once 10 matches you predicted have finished. You have '.$w['n'].' so far.</p></section>';return;}
  $beaten=count(array_filter($w['ways'],fn($x)=>$x['you']-$x['them']>0.05));
- echo '<p>Your own picks beat '.$beaten.' of these '.count($w['ways']).' ways of picking.</p><table><thead><tr><th>Instead of your picks</th><th>Matches</th><th>It scored</th><th>You scored</th></tr></thead><tbody>';
+ echo '<p>Your own picks beat '.$beaten.' of these '.count($w['ways']).' ways of picking.</p>'.pcDivergingBars(array_map(fn($x)=>[$x['label'],$x['you']-$x['them'],'You '.$x['you'].', '.$x['label'].' '.$num($x['them']).' ('.$x['n'].' matches)'],$w['ways'])).'<div class="chartkey"><span><i class="cs-you"></i>Points you were ahead</span><span><i class="cs-sim"></i>Points you were behind</span></div><details class="charttable"><summary>Show as a table</summary><table><thead><tr><th>Instead of your picks</th><th>Matches</th><th>It scored</th><th>You scored</th></tr></thead><tbody>';
  foreach($w['ways'] as $x){$d=$x['you']-$x['them'];$cls=$d>0.05?'wiwon':($d<-0.05?'wilost':'');
   echo '<tr class="'.$cls.'"><td>'.$e($x['label']).'</td><td>'.$x['n'].'</td><td><b>'.$num($x['them']).'</b></td><td>'.$x['you'].'</td></tr>';}
- echo '</tbody></table><p class="performancenote">Green rows are ones you beat; red rows beat you. Each row counts only matches you predicted. The crowd needs two other players, and the bookies’ pick needs stored prices, so those rows can cover fewer matches. No jokers.</p></section>';
+ echo '</tbody></table></details><p class="performancenote">Each row counts only matches you predicted. The crowd needs two other players, and the bookies’ pick needs stored prices, so those rows can cover fewer matches. No jokers.</p></section>';
 }
 // The player's season records, from finished matches they predicted. Points are raw 5/3/0.
 function seasonRecords(PDO $db,int $uid,int $year):?array{
@@ -216,11 +243,11 @@ function renderPerformanceJumps(array $s):void{
 function renderPersonalPerformance(array $s,?string $label=null):void{
  renderPerformanceJumps($s);
  echo '<div class="performanceintro">'.htmlspecialchars($label??'Your season so far').' · Completed matches you predicted</div>';
- if(!$s['played']){renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderRecords($s['records']??null);renderYourTable($s['table']??null);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
+ if(!$s['played']){renderForm($s);renderSeasonRace($s['season']??[]);renderWeekPoints($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderRecords($s['records']??null);renderYourTable($s['table']??null);echo '<div class="emptyhistory">'.($label===null?'Your performance will appear after your first predicted match finishes.':'No finished matches you predicted in this period yet. Pick another period above.').'</div>';return;}
  echo '<div class="performancegrid">';
  foreach([[$s['points'],'Points'],[$s['exact'].' / '.$s['played'],'Exact scores'],[$s['correct'].' / '.$s['played'],'Correct results'],[$s['accuracy'].'%','Result accuracy']] as [$value,$label])echo '<div><strong>'.htmlspecialchars((string)$value).'</strong><span>'.$label.'</span></div>';
- echo '</div><p class="performancenote">Correct results include exact scores. '.$s['resultOnly'].' earned 3 points for the result without the exact score.</p>';
- renderSeasonRace($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderRecords($s['records']??null);renderYourTable($s['table']??null);
+ echo '</div>'.pcSplitBar('How your predictions did',[['Exact score',$s['exact'],'exact'],['Right result only',$s['resultOnly'],'right'],['Missed',$s['played']-$s['correct'],'miss']],false).'<p class="performancenote">Correct results include exact scores.</p>';
+ renderForm($s);renderSeasonRace($s['season']??[]);renderWeekPoints($s['season']??[]);renderHabits($s['habits']??null);renderWhatIf($s['whatif']??null);renderRecords($s['records']??null);renderYourTable($s['table']??null);
  $sim=$s['sim'];echo '<section class="performancepanel"><h3>Beat SIM1</h3>';
  if(!$sim['compared'])echo '<p>No completed matches with both your prediction and SIM1 predictions yet.</p>';
  else {echo '<div class="simheadline"><strong>'.round(100*$sim['wins']/$sim['compared']).'%</strong><span>beat the SIM1 average</span></div><p>'.$sim['wins'].' wins · '.$sim['ties'].' ties · '.$sim['losses'].' losses across '.$sim['compared'].' matches.</p>';}

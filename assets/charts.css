@@ -1,0 +1,45 @@
+/* Shared small charts (inc/charts.php). Blue = you or real players, orange = SIM1, everywhere on the site. */
+:root{--ch-you:#3987e5;--ch-sim:#d95926;--ch-home:#9085e9;--ch-away:#199e70;--ch-flat:#71879a;--ch-exact:#46cf8f;--ch-right:#e9a84c;--ch-ink:#0b1219}
+.cs-you{background:var(--ch-you)}.cs-sim{background:var(--ch-sim)}.cs-home{background:var(--ch-home)}.cs-away{background:var(--ch-away)}.cs-exact{background:var(--ch-exact)}.cs-right{background:var(--ch-right)}
+.cs-draw,.cs-miss,.cs-level,.cs-bookie,.cs-crowd{background:var(--ch-flat)}
+.splitbar{display:flex;gap:2px;height:28px;margin:6px 0;text-align:left}
+.splitbar span{flex:1 1 0;min-width:3px;padding:0 0 0 8px;border-radius:4px;color:var(--ch-ink);font:700 13px/28px var(--font,system-ui);white-space:nowrap}
+.splitbar span:empty{padding:0}
+.splitkey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--text-2,#c0cdd6)}
+.splitkey i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}
+.splitkey b{color:var(--text,#f5f8fa)}
+.splitrow{margin-top:10px}.splitrow>small{display:block;font-size:13px;color:var(--text-2,#c0cdd6)}
+.formstrip{display:inline-flex;gap:3px}
+.formstrip i{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--ch-ink);font:700 14px/1 var(--font,system-ui)}
+.formpanel .formstrip{display:flex;gap:4px;margin:4px 0 12px}
+.formpanel .formstrip i{flex:1 1 0;width:auto;max-width:44px;height:34px;font-size:16px}
+.flowstrip .formlink{gap:8px;align-items:center}
+.flowstrip .formlink .formstrip i{width:22px;height:22px;font-size:13px}
+.divbars,.plainbars{list-style:none;margin:10px 0;padding:0}
+.divbars li,.plainbars li{display:grid;grid-template-columns:minmax(90px,32%) minmax(0,1fr) 52px;align-items:center;gap:10px;min-height:32px;margin:0;padding:0;border:0;line-height:1.25}
+.divbars li:hover,.plainbars li:hover{background:rgba(160,180,200,.07)}
+.dblabel{font-size:14px;overflow-wrap:anywhere}
+.divbars b,.plainbars b{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dbtrack{display:grid;grid-template-columns:1fr 1fr;align-self:stretch;align-items:center}
+.dbhalf{display:flex;height:100%;align-items:center}
+.dbhalf:first-child{justify-content:flex-end;border-right:1px solid var(--text-3,#94a7b5)}
+.dbhalf i{height:14px;min-width:2px}
+.dbhalf .behind{background:var(--ch-sim);border-radius:4px 0 0 4px}.dbhalf .ahead{background:var(--ch-you);border-radius:0 4px 4px 0}
+.pbtrack i{display:block;height:14px;min-width:2px;border-radius:0 4px 4px 0}
+.pbtrack{border-left:1px solid var(--text-3,#94a7b5)}
+.chartkey{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--text-2,#c0cdd6)}
+.chartkey i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}
+.charttable summary{display:flex;align-items:center;min-height:40px;cursor:pointer;font-size:14px;color:var(--gold,#78d7cf)}
+/* Points each gameweek: a column for you, a line across it for SIM1 */
+.wkcol{position:absolute;bottom:0;transform:translateX(-50%);max-width:24px;border-radius:4px 4px 0 0;background:var(--ch-you)}
+.wksim{position:absolute;height:3px;margin-bottom:-1.5px;transform:translateX(-50%);max-width:30px;border-radius:2px;background:var(--ch-sim);box-shadow:0 0 0 1.5px var(--ink-2,#1b2c3b)}
+.sgweeks .sglegend i.wkyou{width:10px;height:10px;border-radius:3px;background:var(--ch-you)}
+/* Inside match cards */
+.mcextra .scorechance{flex-direction:column;align-items:center}
+.scorechance .csbar{width:100%;max-width:440px;margin:0 auto 4px}
+.csbar .splitkey{justify-content:center}
+.pickinsight .plainbars{flex:1 0 100%;max-width:360px;margin:4px auto}
+.pickinsight .plainbars li{grid-template-columns:40px minmax(0,1fr) 44px;min-height:24px}
+.panel .pickinsight .plainbars{margin-left:0}
+@media(max-width:480px){.divbars li,.plainbars li{grid-template-columns:minmax(84px,34%) minmax(0,1fr) 46px;gap:8px}.dblabel{font-size:13px}}
+@media(max-width:720px){.flowstrip .flowhello,body.home-screen .flowstrip .flowhello{flex:1 1 40%}.flowstrip .formlink{order:1}.flowstrip a:not(.formlink){order:2}}

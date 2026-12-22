@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/charts.php';
 // "What did everyone pick?" for matches that have kicked off (never before: picks stay private until then).
 // Real players only (bots excluded). Returns [fixture_id => ['n','top'=>[[score,count]...],'mine'=>?string,'same'=>int,'result'=>int,'exact'=>int]].
 function pcPickInsights(PDO $db,array $fixtureIds,int $uid=0):array{
@@ -24,8 +25,8 @@ function pcPickInsights(PDO $db,array $fixtureIds,int $uid=0):array{
 function pcPickInsightHtml(?array $i):string{
  if(!$i||$i['n']<2)return ''; // one pick on its own says nothing (and would reveal that player's pick)
  $lab=fn($k)=>str_replace('-','–',$k);$n=$i['n'];$parts=[];
- foreach($i['top'] as $k=>$c)$parts[]='<b>'.$lab($k).'</b> '.($n>=10?round(100*$c/$n).'%':'×'.$c);
- $h='<div class="pickinsight"><span class="pihead">'.$n.' players picked:</span> '.implode(' · ',$parts);
+ foreach($i['top'] as $k=>$c)$parts[]=[$lab($k),$c,$n>=10?round(100*$c/$n).'%':'×'.$c,$k===$i['mine']?'you':'crowd'];
+ $h='<div class="pickinsight"><span class="pihead">'.$n.' players picked:</span>'.pcPlainBars($parts,(float)max(array_column($parts,1)));
  if($i['mine']!==null){
   $same=$i['same']-1;
   $h.='<span class="pimine">'.($same===0?'Only you went for <b>'.$lab($i['mine']).'</b>':'You and '.$same.' other'.($same===1?'':'s').' went for <b>'.$lab($i['mine']).'</b>').'</span>';

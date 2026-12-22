@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/listing.php';
+require_once __DIR__.'/charts.php';
 // Correct-score market helpers. Prices come from fixture_score_odds (odds_sync.sync_score_odds),
 // taken before kick-off. Probabilities are the implied 1/price values normalised to sum to 1.
 // Expected competition points for a pick = 3·P(that result) + 2·P(that exact score).
@@ -47,7 +48,7 @@ function pcScoreChanceHtml(PDO $db,int $fid,?array $pick):string{
  $m=pcScoreModel($db,$fid);if(!$m)return '';
  $top=array_slice($m['probs'],0,3,true);$data=[];foreach($m['probs'] as $k=>$p)if($p>0)$data[$k]=round($p,5);
  $parts=[];foreach($top as $k=>$p)$parts[]='<b>'.pcScoreLabel($k).'</b> '.round(100*$p).'%';
- $h='<div class="scorechance" data-cs="'.htmlspecialchars(json_encode(['p'=>$data,'r'=>[round($m['results'][1],4),round($m['results'][0],4),round($m['results'][-1],4)],'best'=>$m['best']]),ENT_QUOTES).'"'.($pick!==null?' data-pick="'.(int)$pick[0].'-'.(int)$pick[1].'"':'').'><span class="cslikely">Most likely: '.implode(' · ',$parts).'</span><span class="cspick">';
+ $h='<div class="scorechance" data-cs="'.htmlspecialchars(json_encode(['p'=>$data,'r'=>[round($m['results'][1],4),round($m['results'][0],4),round($m['results'][-1],4)],'best'=>$m['best']]),ENT_QUOTES).'"'.($pick!==null?' data-pick="'.(int)$pick[0].'-'.(int)$pick[1].'"':'').'><div class="csbar">'.pcSplitBar('Chance of each result',[['Home win',$m['results'][1],'home'],['Draw',$m['results'][0],'draw'],['Away win',$m['results'][-1],'away']]).'</div><span class="cslikely">Most likely: '.implode(' · ',$parts).'</span><span class="cspick">';
  if($pick!==null)$h.=pcPickLine($m,(int)$pick[0],(int)$pick[1]);
  return $h.'</span></div>';
 }

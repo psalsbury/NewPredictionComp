@@ -10,9 +10,9 @@ function renderOverallLeagues(bool $listed,int $uid):void { ?>
 function renderPlayerHome(PDO $db,int $uid,array $user,array $week,array $leagues,DateTimeImmutable $start,DateTimeImmutable $end,array $pred):void {
  if(!empty($_GET['screen'])||$uid<1)return;
  $q=$db->prepare('SELECT COALESCE(SUM(p.points),0) FROM predictions p JOIN fixtures f ON f.id=p.fixture_id WHERE p.user_id=? AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)');
- $q->execute([$uid,$start->format('c'),$end->format('c')]);$points=(int)$q->fetchColumn();$n=count($leagues);
+ $q->execute([$uid,$start->format('c'),$end->format('c')]);$points=(int)$q->fetchColumn();$n=count($leagues);$form=pcRecentForm($db,$uid,5);
  ?>
-<section class="flowhome flowstrip" aria-label="Your season"><p class="flowhello">Hi, <strong><?=htmlspecialchars((string)$user['display_name'])?></strong></p><a href="/leagues?global=1&amp;table=<?=(new DateTimeImmutable('now',new DateTimeZone('Europe/London')))->format('Y-m')?>&amp;focus=me#my-league-position"><strong><?=$points?></strong> season pts</a><a href="/leagues"><strong><?=$n?></strong> friend <?=$n===1?'league':'leagues'?></a></section>
+<section class="flowhome flowstrip" aria-label="Your season"><p class="flowhello">Hi, <strong><?=htmlspecialchars((string)$user['display_name'])?></strong></p><a href="/leagues?global=1&amp;table=<?=(new DateTimeImmutable('now',new DateTimeZone('Europe/London')))->format('Y-m')?>&amp;focus=me#my-league-position"><strong><?=$points?></strong> season pts</a><a href="/leagues"><strong><?=$n?></strong> friend <?=$n===1?'league':'leagues'?></a><?php if($form):?><a class="formlink" href="/my-results?tab=performance">Form <?=pcFormStrip($form)?></a><?php endif;?></section>
 <?php }
 // Leagues and the wider competition, under the matches.
 function renderPlayerHomeLeagues(PDO $db,int $uid,array $leagues,DateTimeImmutable $start,DateTimeImmutable $end):void {
