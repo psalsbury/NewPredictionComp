@@ -11,19 +11,20 @@ $db=new PDO('sqlite:'.pc_db_path(),null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EX
 $user=pc_user_from_cookie($db);$uid=(int)($user['id']??0);
 header('Cache-Control: private, no-store');
 $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
-$all=pcAwardCatalogue();$won=[];foreach(pcAwardsFor($db,$uid,1000) as $a)if(isset($all[$a['award']]))$won[$a['award']][]=$a;
+$all=pcAwardCatalogue();$won=[];foreach(pcAwardsFor($db,$uid,2000,true) as $a)if(isset($all[$a['award']]))$won[$a['award']][]=$a;
 $winners=pcAwardWinners($db);$race=pcTopBotsRace($db,$uid);
-$groups=['bots'=>['Top of the Bots','Outscore all the bots to reach number one.'],'week'=>['Gameweek awards',''],'month'=>['Monthly awards','']];
-$card=function(string $k)use($all,$won,$winners,$race,$uid,$e):string{
+$groups=['bots'=>['Top of the Bots','Outscore all the bots to reach number one.'],'levels'=>['Beat every level','Outscore all five bots of a level in the same gameweek. SIM5 is the easiest, SIM1 the hardest.'],'week'=>['Gameweek awards',''],'month'=>['Monthly awards','']];
+$card=function(string $k)use($all,$won,$winners,$race,$uid,$user,$e):string{
  [,$name,$how]=$all[$k];$mine=$won[$k]??[];$n=count($mine);$holders=(int)($winners[$k]??0);
  $h='<li class="award '.($n?'got':'notyet').'"><div class="awardart">'.pcAwardIcon($k).'</div><div class="awardtext"><h3>'.$e($name).'</h3><p>'.$e($how).'</p>';
  if($n){$h.='<p class="awardstate"><b>✓ Won'.($n>1?' '.$n.' times':'').'</b> '.$e($mine[0]['detail']).'</p>';
   if($n>1){$h.='<details><summary>See all '.$n.'</summary><ul>';foreach($mine as $a)$h.='<li>'.$e($a['detail']).'</li>';$h.='</ul></details>';}}
  elseif($uid)$h.='<p class="awardstate">Not won yet</p>';
- if(isset($race[$k])){$r=$race[$k];$h.='<p class="awardrace">'.$e($r['label']).': '.($r['me']!==null?'you <b>'.$r['me'].'</b>, ':'').'top bot <b>'.$r['bot'].'</b></p>';}
+ if(isset($race[$k])){$r=$race[$k];$h.='<p class="awardrace">'.$e($r['label']).': '.($r['me']!==null?'you <b>'.$r['me'].'</b>, ':'').$e($r['who']).' <b>'.$r['bot'].'</b></p>';}
+ if($n)$h.='<button type="button" class="sharecardbtn" data-card="award" data-player="'.$e($user['display_name']).'" data-award="'.$e($all[$k][3]==='bots'?'Top of the Bots: '.$name:$name).'" data-detail="'.$e($mine[0]['detail']).'" data-how="'.$e($how).'">Share</button>';
  return $h.'<p class="awardholders">'.($holders?'Won by '.$holders.' player'.($holders===1?'':'s').' so far':'Nobody has won this yet').'</p></div></li>';
 };
-?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Awards | PredictionComp</title><meta name="robots" content="noindex,follow"><meta name="theme-color" content="#0a0f17"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/player-nav.css?v=9"><link rel="stylesheet" href="/assets/theme.css?v=20261019"><link rel="stylesheet" href="/assets/mobile.css?v=1"><link rel="stylesheet" href="/assets/awards.css?v=1"></head><body><header class="siteheader"><?php siteHeaderNavigation($uid?(string)$user['display_name']:'Sign in');?></header><main class="awardspage"><?=resultsNavigation('/awards')?>
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Awards | PredictionComp</title><meta name="robots" content="noindex,follow"><meta name="theme-color" content="#0a0f17"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/player-nav.css?v=9"><link rel="stylesheet" href="/assets/theme.css?v=20261019"><link rel="stylesheet" href="/assets/mobile.css?v=1"><link rel="stylesheet" href="/assets/awards.css?v=2"><script src="/assets/week-card.js?v=2" defer></script><script src="/assets/share-cards.js?v=1" defer></script></head><body><header class="siteheader"><?php siteHeaderNavigation($uid?(string)$user['display_name']:'Sign in');?></header><main class="awardspage"><?=resultsNavigation('/awards')?>
 <h1>Awards</h1>
 <?php if($uid):?><p class="awardcount">You have won <strong><?=count($won)?></strong> of <?=count($all)?>.</p><div class="awardbar" aria-hidden="true"><span style="width:<?=round(100*count($won)/count($all))?>%"></span></div>
 <?php else:?><p class="awardcount">Here is everything you can win. <a href="/account">Sign in</a> to see yours, or <a href="/#predict">make your first prediction</a>.</p><?php endif;?>

@@ -35,9 +35,16 @@
 .group-bots .award{background:#170b2c;border-color:#4a3278}
 .group-bots .award.got{border-color:#ffd23f}
 .group-bots .awardtext p{color:#cfc3e6}.group-bots .awardtext .awardholders,.group-bots .award.notyet .awardstate{color:#a797c6}.group-bots .awardrace b{color:#fff}
+.awardhead p{margin:-6px 0 14px;color:var(--text-2)}
+.award .sharecardbtn{min-height:40px;margin-top:10px;padding:6px 18px;border:1px solid var(--gold-line);border-radius:10px;background:transparent;color:var(--gold);font:700 14px var(--font,inherit);cursor:pointer}
+.group-levels .awardgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.group-levels .award{padding:18px 10px}
+.group-levels .award.notyet .awardart{filter:saturate(.5);opacity:.55}
+.group-bots .award .sharecardbtn{border-color:#ffd23f;color:#ffd23f}
+@media(min-width:721px) and (max-width:940px){.group-levels .awardgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){
  .awardspage,body>footer{padding:16px}
- .awardgrid{grid-template-columns:1fr;gap:10px}
+ .awardgrid,.group-levels .awardgrid{grid-template-columns:1fr;gap:10px}
  .award{flex-direction:row;align-items:flex-start;text-align:left;gap:14px;padding:14px}
  .awardart{height:auto;flex:0 0 72px}.awardart svg{width:80px;height:80px}.awardemoji{width:60px;height:60px;font-size:30px}
  .group-bots{padding:0 10px 10px}.group-bots .awardhead{margin:0 -10px 12px;padding:22px 18px 32px}

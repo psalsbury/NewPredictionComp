@@ -14,6 +14,7 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
   joker_hit    🃏 Joker jackpot           exact score on your joker
   top_week, top_month, top_season  Top of the Bots: more points than every bot in a completed gameweek,
                                           month or season (level with the top bot is not enough)
+  beat_sim1 … beat_sim5  Beat SIM1 to SIM5: more points than every bot of that level in a completed gameweek
   sim1_slayer  🤖 SIM1 slayer             beat SIM1's average in 3 completed gameweeks in a row
 
 Points for the gameweek/month awards are competition points (predictions.points, joker included);
@@ -44,6 +45,7 @@ def compute(c, now):
         FROM fixtures f LEFT JOIN fixture_gameweeks g ON g.fixture_id=f.id""")}
     humans = {r['id']: r['display_name'] for r in c.execute('SELECT id,display_name FROM users WHERE COALESCE(is_bot,0)=0')}
     bots = {r['id'] for r in c.execute('SELECT id FROM users WHERE is_bot=1')}
+    grades = {r['id']: r['g'] for r in c.execute('SELECT id,COALESCE(bot_grade,5) g FROM users WHERE is_bot=1')}
     sim1 = {r['id'] for r in c.execute('SELECT id FROM users WHERE is_bot=1 AND bot_grade=1')}
     preds = c.execute('SELECT user_id,fixture_id,home_score,away_score,COALESCE(points,0) points,joker FROM predictions').fetchall()
     prices = {}
@@ -86,6 +88,17 @@ def compute(c, now):
             if uid in humans and v > bot_best:
                 awards.append((uid, award, period, 'Top of the Bots', f'{name} · {v} pts, top bot {bot_best}', None))
 
+    def beat_each_level(period, name, fids):
+        totals = defaultdict(int)
+        for fid in fids:
+            for uid, p in by_fixture_user[fid].items():
+                totals[uid] += p['points']
+        for level in range(1, 6):
+            best = max((v for u, v in totals.items() if grades.get(u) == level), default=None)
+            for uid, v in totals.items():
+                if best is not None and uid in humans and v > best:
+                    awards.append((uid, f'beat_sim{level}', period, f'Beat SIM{level}', f'{name} · {v} pts, best SIM{level} bot {best}', None))
+
     # gameweek awards
     sim_week = {}  # (season,gw) -> SIM1 average points
     human_week = defaultdict(dict)  # (season,gw) -> {user: points}
@@ -108,6 +121,7 @@ def compute(c, now):
                     awards.append((uid, 'joker_hit', f'fx:{fid}', '🃏 Joker jackpot',
                                    f"{label_score(p['home_score'], p['away_score'])} on {f['home']} v {f['away']} · +{p['points']}", fid))
         top_of_the_bots('top_week', period, f'Gameweek {gw}', fids)
+        beat_each_level(period, f'Gameweek {gw}', fids)
         sim_week[key] = (sum(sim_tot.values()) / len(sim_tot)) if sim_tot else None
         human_week[key] = dict(pts)
         if pts:

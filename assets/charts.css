@@ -43,3 +43,38 @@
 .panel .pickinsight .plainbars{margin-left:0}
 @media(max-width:480px){.divbars li,.plainbars li{grid-template-columns:minmax(84px,34%) minmax(0,1fr) 46px;gap:8px}.dblabel{font-size:13px}}
 @media(max-width:720px){.flowstrip .flowhello,body.home-screen .flowstrip .flowhello{flex:1 1 40%}.flowstrip .formlink{order:1}.flowstrip a:not(.formlink){order:2}}
+/* League race: position after each gameweek */
+:root{--ch-p1:#199e70;--ch-p2:#c98500;--ch-p3:#d55181;--ch-p4:#008300;--ch-p5:#9085e9}
+.rc-you{background:var(--ch-you)}.rc-p1{background:var(--ch-p1)}.rc-p2{background:var(--ch-p2)}.rc-p3{background:var(--ch-p3)}.rc-p4{background:var(--ch-p4)}.rc-p5{background:var(--ch-p5)}.rc-rest{background:var(--ch-flat)}
+.leaguerace{container-type:inline-size;padding:18px 24px 20px;border-top:1px solid var(--line,#34495a)}
+.panel.leaguerace{border-top:0}
+.racehead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.racehead h2{margin:0}
+.racesummary{margin:6px 0 14px;font-size:15px;color:var(--text-2,#c0cdd6)}
+.sharecardbtn{flex:none;min-height:40px;padding:8px 14px;border:0;border-radius:10px;background:#f4c542;color:#1b1405;font:700 14px var(--font,inherit);cursor:pointer}
+.sharecardbtn:disabled{opacity:.7}
+.racechart{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(112px,24%);gap:0 14px}
+.raceaxis,.raceplot,.racelabels{position:relative}
+.raceaxis span{position:absolute;right:0;transform:translateY(-50%);font-size:13px;color:var(--text-3,#94a7b5);font-variant-numeric:tabular-nums}
+.raceplot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.raceplot polyline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.raceplot .rl-you{stroke:var(--ch-you);stroke-width:4}.rl-p1{stroke:var(--ch-p1)}.rl-p2{stroke:var(--ch-p2)}.rl-p3{stroke:var(--ch-p3)}.rl-p4{stroke:var(--ch-p4)}.rl-p5{stroke:var(--ch-p5)}.rl-rest{stroke:var(--ch-flat)}
+.raceplot>div>i{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;box-shadow:0 0 0 2px var(--ink-1,#142230)}
+.raceplot>div>i.rc-you{width:10px;height:10px;margin:-5px 0 0 -5px}
+.racecursor{position:absolute;top:0;bottom:0;width:1px;background:var(--text-3,#94a7b5)}
+.racehits{position:absolute;inset:0}
+.racehits button{position:absolute;top:0;bottom:0;transform:translateX(-50%);padding:0;border:0;background:none;cursor:pointer}
+.racehits button:focus-visible{outline:2px solid var(--gold,#78d7cf)}
+.racelabels span{position:absolute;left:0;right:0;transform:translateY(-50%);display:flex;align-items:center;gap:7px;font-size:14px;line-height:1.2}
+.racelabels i{flex:none;width:8px;height:8px;border-radius:50%}
+.racelabels em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;color:var(--text-2,#c0cdd6)}
+.racelabels .you em{font-weight:700;color:var(--text,#f5f8fa)}
+.racelabels b{font-variant-numeric:tabular-nums}
+.racex{grid-column:2;display:flex;justify-content:space-between;margin:4px -8px 0;font-size:13px;color:var(--text-3,#94a7b5)}
+.raceread{min-height:2.9em;margin:10px 0 0;font-size:14px;line-height:1.45}
+.racenote{margin:6px 0 0;font-size:13px;color:var(--text-3,#94a7b5)}
+.racetable{overflow-x:auto}.racetable table{border-collapse:collapse;font-size:14px}
+.racetable th,.racetable td{padding:8px 12px 8px 0;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line,#34495a);font-weight:400}
+.racetable td small{display:block;font-size:12px;color:var(--text-3,#94a7b5)}
+@container (max-width:600px){.racechart{grid-template-columns:14px minmax(0,1fr) minmax(128px,43%);gap:0 10px}.raceplot>div>i{display:none}}
+@media(max-width:720px){.leaguerace{padding:16px}}

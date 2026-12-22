@@ -55,5 +55,27 @@ class TopOfTheBots(unittest.TestCase):
         self.assertNotIn((ME, 'top_season', 'season:2026'), top(db(rows, weeks=37)))
 
 
+def levels(c):
+    return {(u, k, p) for u, k, p, *_ in compute(c, datetime(2026, 10, 5, tzinfo=timezone.utc)) if k.startswith('beat_sim')}
+
+
+class BeatEachLevel(unittest.TestCase):
+    """BOT_A is SIM1 and BOT_B is SIM5."""
+    def test_each_level_is_judged_on_its_own(self):
+        got = levels(db({1: {ME: 6, MATE: 9, BOT_A: 8, BOT_B: 3}, 2: {BOT_A: 3}}))
+        self.assertEqual(got, {(ME, 'beat_sim5', 'gw:2026-1'), (MATE, 'beat_sim5', 'gw:2026-1'), (MATE, 'beat_sim1', 'gw:2026-1')})
+
+    def test_level_on_points_is_not_enough(self):
+        self.assertEqual(levels(db({1: {ME: 8, BOT_A: 8, BOT_B: 8}, 2: {}})), set())
+
+    def test_must_beat_every_bot_of_the_level(self):
+        c = db({1: {ME: 6, BOT_A: 5, 13: 7}, 2: {}})
+        c.execute("INSERT INTO users VALUES(13,'C',1,1)")
+        self.assertEqual(levels(c), set())
+
+    def test_waits_for_the_gameweek_to_finish(self):
+        self.assertEqual(levels(db({2: {ME: 6, BOT_A: 1}}, last_status='NS')), set())
+
+
 if __name__ == '__main__':
     unittest.main()
