@@ -160,7 +160,7 @@ body>.footer p{max-width:900px;margin:8px auto}
 .leaguemanagerbtns .primary{background:var(--gold,#78d7cf);border-color:var(--gold,#78d7cf);color:var(--gold-ink,#09252a)}
 @media(max-width:480px){.leaguemanagerbtns{grid-template-columns:repeat(2,minmax(0,1fr))}.leaguemanagerbtns .primary{grid-column:1/-1}.leaguemanager{padding:18px 16px}}
 .leaguemanagerbtns [aria-expanded=true]{border-color:var(--gold,#78d7cf)}
-.manageplayers{margin-top:18px}
+.manageplayers{margin-top:18px}#managePlayersButton{scroll-margin-top:90px}
 .managerow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;border-top:1px solid var(--line-soft,#253e4c);font-size:17px;font-weight:600}
 .managerow>span{min-width:0;overflow-wrap:anywhere}.managerow>small{color:var(--text-2,#b4c7d2);font-size:14px;font-weight:400}
 .managerow button{min-height:44px;padding:6px 14px;border:1px solid #704553;border-radius:8px;background:none;color:#ffb5c1;font:600 14px var(--font,system-ui);cursor:pointer}.managerow button:hover{background:#5a2638;color:#fff}
