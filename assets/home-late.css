@@ -158,5 +158,16 @@ body>.footer p{max-width:900px;margin:8px auto}
 .leaguemanagerbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .leaguemanagerbtns button{min-height:48px;margin:0;padding:8px 12px;border:1px solid #40596a;border-radius:10px;background:var(--ink-2,#1b2c3b);color:var(--text,#eef5f8);font:600 15px/1.2 var(--font,system-ui);cursor:pointer}
 .leaguemanagerbtns .primary{background:var(--gold,#78d7cf);border-color:var(--gold,#78d7cf);color:var(--gold-ink,#09252a)}
-.friendrow.managerow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}.managerow .owner{color:var(--text-2,#b4c7d2);font-size:14px}
 @media(max-width:480px){.leaguemanagerbtns{grid-template-columns:repeat(2,minmax(0,1fr))}.leaguemanagerbtns .primary{grid-column:1/-1}.leaguemanager{padding:18px 16px}}
+.leaguemanagerbtns [aria-expanded=true]{border-color:var(--gold,#78d7cf)}
+.manageplayers{margin-top:18px}
+.managerow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;border-top:1px solid var(--line-soft,#253e4c);font-size:17px;font-weight:600}
+.managerow>span{min-width:0;overflow-wrap:anywhere}.managerow>small{color:var(--text-2,#b4c7d2);font-size:14px;font-weight:400}
+.managerow button{min-height:44px;padding:6px 14px;border:1px solid #704553;border-radius:8px;background:none;color:#ffb5c1;font:600 14px var(--font,system-ui);cursor:pointer}.managerow button:hover{background:#5a2638;color:#fff}
+.addbot{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:10px 12px;align-items:center;padding-top:18px;border-top:1px solid var(--line-soft,#253e4c)}
+.addbot b,.addbot small{display:block}.addbot b{font-size:17px}.addbot small{color:var(--text-2,#b4c7d2);font-size:14px}
+.addbot select{min-width:0;min-height:48px;margin:0;padding:0 12px;border:1px solid #40596a;border-radius:10px;background:var(--ink-0,#0e1a24);color:var(--text,#eef5f8);font:600 16px var(--font,system-ui)}
+.addbot button{min-height:48px;padding:8px 18px;border:0;border-radius:10px;background:var(--gold,#78d7cf);color:var(--gold-ink,#09252a);font:600 15px var(--font,system-ui);cursor:pointer}
+.addbot button:disabled,.managerow button:disabled{opacity:.55;cursor:wait}
+.leaguemanager #friendBotMessage{margin:12px 0 0}.leaguemanager #friendBotMessage:empty{display:none}
+@media(max-width:480px){.addbot{grid-template-columns:minmax(0,1fr) auto}.addbot label{grid-column:1/-1}}

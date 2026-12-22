@@ -154,7 +154,7 @@ body .score input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px 
 .playerlink:hover,.playerlink:focus{color:var(--text);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px}
 .simbadge{margin-left:8px;padding:1px 6px;border:1px solid var(--line);border-radius:5px;color:var(--text-3);font:600 10px var(--font);letter-spacing:.06em}
 .provisional{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--gold-line);border-radius:5px;color:var(--gold);font:600 10px var(--font);letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
-.row.leagueyou,.friendrow.leagueyou{background:var(--gold-soft);border-radius:8px;box-shadow:inset 3px 0 var(--gold)}
+.row.leagueyou{background:var(--gold-soft);border-radius:8px;box-shadow:inset 3px 0 var(--gold)}
 .homeleagueselect{color:var(--text-2)}
 .homeleagueselect select{border-color:var(--line);background:var(--ink-0);color:var(--text)}
 .promo{margin-top:16px;padding:20px 22px;border:1px solid var(--line-soft);border-radius:var(--radius);background:var(--ink-1);color:var(--text)}
@@ -324,7 +324,7 @@ body{background:var(--ink-0);letter-spacing:.005em}
 button,.btn,a.btn,.ghost,.outline{transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
 button:active,.btn:active{transform:translateY(1px)}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.fixture,.historymatch,.friendrow,#leader .row{border-bottom:1px solid var(--line-soft)}
+.fixture,.historymatch,#leader .row{border-bottom:1px solid var(--line-soft)}
 .fixture:last-child,.historymatch:last-child{border-bottom:0}
 .fixture .home,.fixture .away,.historyname,.tableclub{line-height:1.3;overflow-wrap:normal;word-break:normal;hyphens:none}
 .score input{border-radius:10px;min-height:44px;font-variant-numeric:tabular-nums}

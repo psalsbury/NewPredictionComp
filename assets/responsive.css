@@ -57,9 +57,6 @@ body .pickgridwrap{max-width:100%;overscroll-behavior-x:contain}
  body .accountheading{flex-wrap:wrap}
  body .accountheading h2{flex:1 1 160px}
  body .historyscores{flex-wrap:wrap;gap:8px}
- body .friendrow{grid-template-columns:26px minmax(0,1fr) 78px}
- body .friendrow .friendactions{width:78px;grid-template-columns:1fr}
- body .friendrow .friendactions>*{grid-column:1}
  body .content h1{font-size:clamp(28px,7vw,40px);line-height:1.12}
  body .content{padding:22px 18px}
  body .footerlinks a,body .foot nav a{display:inline-flex;align-items:center;min-height:44px}
