@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+// /awards: every award, and which ones the signed-in player has won.
+require_once __DIR__.'/inc/config.php';
+require_once __DIR__.'/inc/listing.php';
+require_once __DIR__.'/inc/session.php';
+require_once __DIR__.'/inc/awards.php';
+require_once __DIR__.'/player-nav.php';
+date_default_timezone_set('Europe/London');
+$db=new PDO('sqlite:'.pc_db_path(),null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_TIMEOUT=>10]);
+$user=pc_user_from_cookie($db);$uid=(int)($user['id']??0);
+header('Cache-Control: private, no-store');
+$e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
+$all=pcAwardCatalogue();$won=[];foreach(pcAwardsFor($db,$uid,1000) as $a)if(isset($all[$a['award']]))$won[$a['award']][]=$a;
+$winners=pcAwardWinners($db);$race=pcTopBotsRace($db,$uid);
+$groups=['bots'=>['Top of the Bots','Outscore all the bots to reach number one.'],'week'=>['Gameweek awards',''],'month'=>['Monthly awards','']];
+$card=function(string $k)use($all,$won,$winners,$race,$uid,$e):string{
+ [,$name,$how]=$all[$k];$mine=$won[$k]??[];$n=count($mine);$holders=(int)($winners[$k]??0);
+ $h='<li class="award '.($n?'got':'notyet').'"><div class="awardart">'.pcAwardIcon($k).'</div><div class="awardtext"><h3>'.$e($name).'</h3><p>'.$e($how).'</p>';
+ if($n){$h.='<p class="awardstate"><b>✓ Won'.($n>1?' '.$n.' times':'').'</b> '.$e($mine[0]['detail']).'</p>';
+  if($n>1){$h.='<details><summary>See all '.$n.'</summary><ul>';foreach($mine as $a)$h.='<li>'.$e($a['detail']).'</li>';$h.='</ul></details>';}}
+ elseif($uid)$h.='<p class="awardstate">Not won yet</p>';
+ if(isset($race[$k])){$r=$race[$k];$h.='<p class="awardrace">'.$e($r['label']).': '.($r['me']!==null?'you <b>'.$r['me'].'</b>, ':'').'top bot <b>'.$r['bot'].'</b></p>';}
+ return $h.'<p class="awardholders">'.($holders?'Won by '.$holders.' player'.($holders===1?'':'s').' so far':'Nobody has won this yet').'</p></div></li>';
+};
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Awards | PredictionComp</title><meta name="robots" content="noindex,follow"><meta name="theme-color" content="#0a0f17"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/player-nav.css?v=9"><link rel="stylesheet" href="/assets/theme.css?v=20261019"><link rel="stylesheet" href="/assets/mobile.css?v=1"><link rel="stylesheet" href="/assets/awards.css?v=1"></head><body><header class="siteheader"><?php siteHeaderNavigation($uid?(string)$user['display_name']:'Sign in');?></header><main class="awardspage"><?=resultsNavigation('/awards')?>
+<h1>Awards</h1>
+<?php if($uid):?><p class="awardcount">You have won <strong><?=count($won)?></strong> of <?=count($all)?>.</p><div class="awardbar" aria-hidden="true"><span style="width:<?=round(100*count($won)/count($all))?>%"></span></div>
+<?php else:?><p class="awardcount">Here is everything you can win. <a href="/account">Sign in</a> to see yours, or <a href="/#predict">make your first prediction</a>.</p><?php endif;?>
+<?php foreach($groups as $g=>[$title,$intro]):?><section class="awardgroup group-<?=$g?>"><div class="awardhead"><h2><?=$e($title)?></h2><?php if($intro):?><p><?=$e($intro)?></p><?php endif;?></div><ul class="awardgrid"><?php foreach($all as $k=>$a)if($a[3]===$g)echo $card($k);?></ul></section><?php endforeach;?>
+<p class="awardnote">Gameweek awards are given once every match in the gameweek has finished, monthly awards when the month ends, and the season award after the last match. Joker points count, for you and for the bots. Bots can’t win awards.</p>
+</main><footer><a href="/about">About</a> · <a href="/how-it-works">How it works</a> · <a href="/privacy">Privacy Policy</a> · <a href="/contact">Contact</a></footer><?php playerNavigation();?></body></html>

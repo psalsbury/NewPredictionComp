@@ -71,7 +71,7 @@ if(isset($_GET['api'])){
    ORDER BY f.kickoff_utc DESC LIMIT 100");
   $results->execute([':user_id'=>$playerId,':period_start'=>$start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),':period_end'=>$end->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s')]);
   require_once PC_ROOT.'/inc/awards.php';
-  echo json_encode(['ok'=>true,'name'=>$name,'period_title'=>$title,'results'=>$results->fetchAll(PDO::FETCH_ASSOC),'bot'=>$botInfo,'awards'=>pcAwardsFor($db,$playerId,12)]);exit;
+  echo json_encode(['ok'=>true,'name'=>$name,'period_title'=>$title,'results'=>$results->fetchAll(PDO::FETCH_ASSOC),'bot'=>$botInfo,'awards'=>array_map(fn($a)=>$a+['icon'=>str_starts_with($a['award'],'top_')?pcTopBotsIcon($a['award'],22):''],pcAwardsFor($db,$playerId,12))]);exit;
  }
  if($_GET['api']==='save'){
   if(!pc_csrf_ok($in))pc_auth_error(403,'Please refresh the page and try again.');

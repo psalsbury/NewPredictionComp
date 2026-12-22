@@ -27,10 +27,15 @@ function pc_front_result(array $f,?array $pick,?array $live=null):string{
   $class=$exact?'exact':($correct?'correct':'wrong');
   $label=$exact?'Exact score':($correct?'Correct result':'Incorrect result');$points=' +'.pc_points((int)$pick[0],(int)$pick[1],(int)$f['home_score'],(int)$f['away_score'],$joker).$jk;
  }elseif($pick===null){$label='No prediction';$class='missing';}
- $html='<div class="frontresult '.$class.'"'.($finished?'':$attrs).'>';
+ // Finished: final score plus one chip with the pick and its points.
+ if($finished){
+  $chip=$pick!==null?'You '.(int)$pick[0].'–'.(int)$pick[1].' <b>'.trim($points).'</b>':'No pick';
+  return '<div class="frontresult done '.$class.'"><b class="ftscore">'.(int)$f['home_score'].'–'.(int)$f['away_score'].'</b><span class="ptschip" title="'.$label.'">'.$chip.($pick!==null?'<span class="visually-hidden"> points. '.$label.'.</span>':'').'</span></div>';
+ }
+ $html='<div class="frontresult '.$class.'"'.$attrs.'>';
  if($pick!==null)$html.='<span class="frontpick" aria-label="'.$label.$points.' points"><small>Your pick</small><b>'.(int)$pick[0].'–'.(int)$pick[1].'</b></span>';
  else $html.='<span class="frontpick"><small>No pick</small><b>—</b></span>';
- $html.='<span class="frontactual"><small>'.($finished?'Final':'Result').'</small><b>'.($finished?(int)$f['home_score'].'–'.(int)$f['away_score']:'—').'</b></span>';
+ $html.='<span class="frontactual"><small>Result</small><b>—</b></span>';
  return $html.'<small class="frontoutcome">'.$label.$points.'</small></div>';
 }
 function token(){return bin2hex(random_bytes(16));} function code(){return strtoupper(substr(bin2hex(random_bytes(5)),0,8));}

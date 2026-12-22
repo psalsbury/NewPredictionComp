@@ -85,7 +85,7 @@ html{scroll-padding-top:72px}
 @media(max-width:720px){html{scroll-padding-top:62px}}
 
 /* Results switch (2026-12-22): My results | Beat SIM1 | Recaps | The bots. */
-.resultsnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:520px;margin:0 0 22px;padding:4px;border:1px solid var(--line,#304655);border-radius:12px;background:var(--ink-1,#102330)}
+.resultsnav{display:grid;grid-template-columns:repeat(5,auto);gap:4px;max-width:600px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px;padding:4px;border:1px solid var(--line,#304655);border-radius:12px;background:var(--ink-1,#102330)}
 .resultsnav a,main .resultsnav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;border-radius:9px;color:var(--text-2,#c8d9e3);font:600 15px/1.2 var(--font,system-ui);text-align:center;text-decoration:none;white-space:nowrap}
 .resultsnav a:hover{background:var(--ink-2,#1b3442);color:var(--text,#eef5f8)}
 .resultsnav a[aria-current="page"]{background:var(--gold-soft,#193b2c);color:var(--gold,#99eab5)}

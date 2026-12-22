@@ -1,0 +1,39 @@
+/* Lighter match cards (2026-12-22): time, clubs and score; odds, chances and the preview open from "Details". */
+#predict .fixture.mc{grid-template-columns:72px minmax(0,1fr) 112px minmax(0,1fr) 84px!important;grid-template-areas:"date home score away more" "extra extra extra extra extra"!important;gap:0 14px!important;padding:12px 20px!important;align-items:center!important}
+#predict .fixture.mc>.date{grid-area:date!important;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#predict .fixture.mc>.home{grid-area:home!important}
+#predict .fixture.mc>.score{grid-area:score!important;padding-bottom:0!important}
+#predict .fixture.mc>.away{grid-area:away!important}
+#predict .fixture.mc .mobilepick{min-height:54px!important;gap:3px;padding:5px 8px}
+#predict .fixture.mc .mobilepick span{font-size:25px}
+#predict .fixture.mc .mobilepick small{font-size:11px}
+.mc .nexttag{font:600 11px var(--font);color:var(--gold)}
+/* The score box already says "Saved" or "Choose score", so the extra label is only for screen readers. */
+.mc .pickstate.saved,.mc .pickstate.missing,.mc.done .pickstate{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mc .jokerbadge{margin:0}
+.mcmore{grid-area:more;justify-self:end;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--text-3);font:600 13px var(--font);cursor:pointer}
+.mcmore:hover{color:var(--text)}
+.mcmore i{width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.mcmore[aria-expanded="true"]{color:var(--gold)}
+.mcmore[aria-expanded="true"] i{transform:translateY(2px) rotate(225deg)}
+.mcextra{grid-area:extra;display:grid;gap:8px;margin-top:10px;padding:12px;border-radius:12px;background:var(--ink-0);text-align:center;min-width:0}
+.mcextra[hidden]{display:none}
+.mcextra .matchodds{padding:0!important;margin:0!important}
+.mcextra .pickinsight{margin:0}
+.mcextra .previewlink{justify-self:center;display:inline-flex;align-items:center;min-height:36px;color:var(--gold);font:600 14px var(--font);text-decoration:none}
+.mcextra .previewlink:hover{text-decoration:underline}
+/* Finished: the final score, and one chip with your pick and points */
+#predict .mc .frontresult.done{display:flex;flex-direction:column;align-items:center;gap:4px}
+#predict .mc .frontresult.done .ftscore{font:700 27px/1 var(--display);color:var(--text)}
+.ptschip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;background:var(--ink-3);color:var(--text-2);font:600 12px/1.3 var(--font);white-space:nowrap}
+#predict .mc .ptschip b{display:inline;font:700 13px/1.3 var(--font)}
+.frontresult.exact .ptschip{background:var(--green-soft);color:var(--green)}
+.frontresult.correct .ptschip{background:rgba(233,168,76,.14);color:var(--amber)}
+.daypoints{margin-left:auto;font:600 13px var(--font);letter-spacing:0;text-transform:none;color:var(--text-2)}
+@media(max-width:900px){
+ #predict .fixture.mc,body.signedin #predict .fixture.mc{grid-template-columns:minmax(0,1fr) 108px minmax(0,1fr)!important;grid-template-areas:"date date date" "home score away" "extra extra extra"!important;column-gap:8px!important;row-gap:2px!important;padding:6px 14px 14px!important}
+ #predict .fixture.mc>.date{position:relative;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:36px;padding-right:80px}
+ .mcmore{grid-area:date;align-self:center;z-index:1;min-height:40px;margin:-2px 0}
+ #predict .fixture.mc .date time{font-size:16px}
+ .mcextra{margin-top:12px}
+}

@@ -137,3 +137,6 @@
 .h2htable .l{text-align:left}.h2htable tr.mine td{background:rgba(120,215,207,.07)}
 .h2hnote{font-size:12px;color:var(--text-2,#9cabbc);margin:8px 0 0}
 #leader .h2hbox{margin:0 0 16px}
+.awardbadge b .topbots{width:20px;height:20px;margin-right:6px;vertical-align:-4px}
+.awardsbox h3 a{margin-left:8px;font:600 13px var(--font,system-ui);letter-spacing:0;text-transform:none;color:var(--gold,#78d7cf);text-decoration:none}
+.awardsbox h3 a:hover{text-decoration:underline}

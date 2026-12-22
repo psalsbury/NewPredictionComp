@@ -1,0 +1,59 @@
+"""Top of the Bots: awarded only for outscoring every bot over a finished gameweek, month or season."""
+import os, sqlite3, sys, unittest
+from datetime import datetime, timezone
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'bin'))
+from awards import compute
+
+ME, MATE, BOT_A, BOT_B = 1, 2, 11, 12
+
+
+def db(rows, last_status='FT', weeks=2):
+    """rows: {fixture: {user: points}}. Fixture n is in gameweek n, September 2026 onwards."""
+    c = sqlite3.connect(':memory:')
+    c.executescript("""CREATE TABLE users(id INTEGER,display_name TEXT,is_bot INTEGER,bot_grade INTEGER);
+      CREATE TABLE fixtures(id INTEGER,home TEXT,away TEXT,kickoff_utc TEXT,status TEXT,home_score INTEGER,away_score INTEGER);
+      CREATE TABLE fixture_gameweeks(fixture_id INTEGER,season INTEGER,gameweek INTEGER);
+      CREATE TABLE predictions(user_id INTEGER,fixture_id INTEGER,home_score INTEGER,away_score INTEGER,points INTEGER,joker INTEGER);""")
+    c.executemany('INSERT INTO users VALUES(?,?,?,?)', [(ME, 'Me', 0, None), (MATE, 'Mate', 0, None), (BOT_A, 'A', 1, 1), (BOT_B, 'B', 1, 5)])
+    for n in range(1, weeks + 1):
+        done = n < weeks or last_status == 'FT'
+        c.execute('INSERT INTO fixtures VALUES(?,?,?,?,?,?,?)', (n, 'H', 'A', f'2026-09-{n % 28 + 1:02d}T15:00:00Z', 'FT' if done else last_status, 9 if done else None, 9 if done else None))
+        c.execute('INSERT INTO fixture_gameweeks VALUES(?,2026,?)', (n, n))
+        for u, p in rows.get(n, {}).items():
+            c.execute('INSERT INTO predictions VALUES(?,?,0,1,?,0)', (u, n, p))
+    return c
+
+
+def top(c, now='2026-10-05'):
+    return {(u, k, p) for u, k, p, *_ in compute(c, datetime.fromisoformat(now).replace(tzinfo=timezone.utc)) if k.startswith('top_')}
+
+
+class TopOfTheBots(unittest.TestCase):
+    def test_beating_every_bot(self):
+        got = top(db({1: {ME: 10, MATE: 6, BOT_A: 5, BOT_B: 8}, 2: {ME: 0, BOT_A: 3, BOT_B: 0}}))
+        self.assertEqual(got, {(ME, 'top_week', 'gw:2026-1'), (ME, 'top_month', 'month:2026-09')})
+
+    def test_level_with_the_top_bot_is_not_enough(self):
+        self.assertEqual(top(db({1: {ME: 8, BOT_A: 8, BOT_B: 1}, 2: {ME: 3, BOT_A: 3}})), set())
+
+    def test_two_players_can_share_it(self):
+        got = top(db({1: {ME: 9, MATE: 6, BOT_A: 5}, 2: {BOT_A: 9}}))
+        self.assertEqual(got, {(ME, 'top_week', 'gw:2026-1'), (MATE, 'top_week', 'gw:2026-1')})
+
+    def test_no_bots_no_award(self):
+        self.assertEqual(top(db({1: {ME: 10}, 2: {ME: 5}})), set())
+
+    def test_month_waits_until_it_ends(self):
+        got = top(db({1: {ME: 10, BOT_A: 5}, 2: {ME: 5, BOT_A: 3}}), now='2026-09-20')
+        self.assertNotIn((ME, 'top_month', 'month:2026-09'), got)
+
+    def test_season_needs_all_38_gameweeks_finished(self):
+        rows = {n: {ME: 5, BOT_A: 3, BOT_B: 0} for n in range(1, 39)}
+        self.assertIn((ME, 'top_season', 'season:2026'), top(db(rows, weeks=38)))
+        self.assertNotIn((ME, 'top_season', 'season:2026'), top(db(rows, last_status='NS', weeks=38)))
+        self.assertNotIn((ME, 'top_season', 'season:2026'), top(db(rows, last_status='PST', weeks=38)))
+        self.assertNotIn((ME, 'top_season', 'season:2026'), top(db(rows, weeks=37)))
+
+
+if __name__ == '__main__':
+    unittest.main()
