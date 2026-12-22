@@ -38,4 +38,13 @@ e = plistlib.load(open(ent, 'rb'))
 e['aps-environment'] = 'production'
 e['com.apple.security.application-groups'] = ['group.uk.salsbury.predictioncomp']
 plistlib.dump(e, open(ent, 'wb'))
+# Sharing picture cards (2026-12-22): the Share sheet's "Save Image" crashes without this text, and Apple wants the
+# Filesystem plugin's use of file dates declared (add_widget.rb adds PrivacyInfo.xcprivacy to the app on the Mac).
+ip = f'{A}/Info.plist'
+pl = plistlib.load(open(ip, 'rb'))
+pl['NSPhotoLibraryAddUsageDescription'] = 'Lets you save the cards you share, such as your league race, to your photos.'
+plistlib.dump(pl, open(ip, 'wb'))
+plistlib.dump({'NSPrivacyTracking': False, 'NSPrivacyTrackingDomains': [], 'NSPrivacyCollectedDataTypes': [],
+    'NSPrivacyAccessedAPITypes': [{'NSPrivacyAccessedAPIType': 'NSPrivacyAccessedAPICategoryFileTimestamp', 'NSPrivacyAccessedAPITypeReasons': ['C617.1']}]},
+    open(f'{A}/PrivacyInfo.xcprivacy', 'wb'))
 print('PredictionComp iOS extras in place')

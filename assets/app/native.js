@@ -194,14 +194,22 @@
   window.open = (url, ...rest) => { const ext = external(url || ''); if (ext && Browser) { Browser.open({ url: ext }).catch(() => {}); return null; } return winOpen.call(window, url, ...rest); };
   // Sharing: the iPhone Share sheet (it has Copy too) instead of the website's copy and share buttons.
   if (Share) {
+    // Picture cards (app 1.1 on, 2026-12-22): the Share sheet needs a file, so the picture goes in the phone's cache first.
+    // App 1.0 has no Filesystem plugin and shares the words alone.
+    const FS = C.isPluginAvailable && C.isPluginAvailable('Filesystem') ? P.Filesystem : null;
+    const savePicture = async file => {
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(file); });
+      return (await FS.writeFile({ path: 'share/' + file.name, data, directory: 'CACHE', recursive: true })).uri;
+    };
     const nativeShare = async data => {
-      const d = data || {}, text = [d.text, d.url].filter(Boolean).join(' ');
-      try { await Share.share({ title: d.title || 'PredictionComp', text: d.text || '', url: d.url || undefined, dialogTitle: 'Share' }); }
+      const d = data || {};
+      const files = d.files && FS ? await Promise.all(Array.from(d.files, savePicture)) : undefined;
+      try { await Share.share({ title: d.title || 'PredictionComp', text: d.text || '', url: d.url || undefined, files, dialogTitle: 'Share' }); }
       catch (e) { if (!/cancel/i.test((e && e.message) || '')) throw e; }
 
     };
-    try { Object.defineProperty(navigator, 'share', { configurable: true, value: data => nativeShare(data && data.files ? { text: data.text, title: data.title, url: data.url } : data) }); } catch (e) {}
-    try { Object.defineProperty(navigator, 'canShare', { configurable: true, value: data => !(data && data.files) }); } catch (e) {}
+    try { Object.defineProperty(navigator, 'share', { configurable: true, value: nativeShare }); } catch (e) {}
+    try { Object.defineProperty(navigator, 'canShare', { configurable: true, value: data => !(data && data.files) || !!FS }); } catch (e) {}
     if (typeof window.copyText === 'function') window.copyText = async (text, button) => { tap(); await nativeShare({ text }); return true; };
   }
   // Offline: lock predictions and say why, until the connection is back.

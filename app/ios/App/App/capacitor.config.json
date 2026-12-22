@@ -22,9 +22,13 @@
 		},
 		"LocalNotifications": {}
 	},
+	"android": {
+		"appendUserAgent": "PredictionCompApp/1.0"
+	},
 	"packageClassList": [
 		"AppPlugin",
 		"CAPBrowserPlugin",
+		"FilesystemPlugin",
 		"HapticsPlugin",
 		"LocalNotificationsPlugin",
 		"PushNotificationsPlugin",

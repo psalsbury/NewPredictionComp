@@ -19,6 +19,10 @@ app_group = project.main_group.find_subpath('App', false) or abort 'no App group
   app.source_build_phase.add_file_reference(ref, true)
 end
 
+# Apple's privacy manifest (see finish_ios.py)
+privacy = app_group.files.find { |x| x.path == 'PrivacyInfo.xcprivacy' } || app_group.new_reference('PrivacyInfo.xcprivacy')
+app.resources_build_phase.add_file_reference(privacy, true)
+
 # The widget extension
 widget = project.new_target(:app_extension, 'PCWidget', :ios, '17.0', nil, :swift)
 group = project.main_group.new_group('PCWidget', 'PCWidget')

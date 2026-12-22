@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH=/opt/node/bin:$PATH
-NAME='PredictionComp'; BUNDLE='uk.salsbury.predictioncomp'; BG='#071522'; VERSION='1.0'
+NAME='PredictionComp'; BUNDLE='uk.salsbury.predictioncomp'; BG='#071522'; VERSION='1.1'
 IOS_GOOGLE_CLIENT_ID='368920224445-1cvoukharum8617el0cgqtt3tja1p68f.apps.googleusercontent.com'  # Google Cloud (PredictionComp project) > Credentials > iOS client for $BUNDLE (same as in the site's assets/app/native.js)
 [ -d ios ] || npx cap add ios
 npx cap sync ios
