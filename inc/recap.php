@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/listing.php';
+require_once __DIR__.'/scoring.php';
 function recapPoints(array $r):int{
  return pc_points((int)$r['home_score'],(int)$r['away_score'],(int)$r['actual_home'],(int)$r['actual_away']);
 }
@@ -16,7 +17,7 @@ function pcScorePrices(PDO $db,array $ids):array{
  return $out;
 }
 function recapData(PDO $db,array $ids):array{
- $s=['players'=>[],'matches'=>[],'picks'=>0,'correct'=>0,'exact'=>0,'best'=>[],'rare'=>[],'exacts'=>[],'top'=>[],'table'=>[],'sharp'=>[],'sharpMin'=>3,'hard'=>[],'sim'=>null,'crowd'=>['called'=>0,'right'=>0]];
+ $s=['players'=>[],'matches'=>[],'picks'=>0,'correct'=>0,'exact'=>0,'best'=>[],'rare'=>[],'exacts'=>[],'top'=>[],'table'=>[],'sharp'=>[],'sharpMin'=>3,'hard'=>[],'crowd'=>['called'=>0,'right'=>0]];
  if(!$ids)return $s;
  $s['sharpMin']=max(3,(int)ceil(count($ids)/4));
  $ids=implode(',',array_map('intval',$ids));
@@ -24,18 +25,13 @@ function recapData(PDO $db,array $ids):array{
  $prices=$odds?'o.home price_home,o.draw price_draw,o.away price_away,o.observed_at,o.fetched_at':'NULL price_home,NULL price_draw,NULL price_away,NULL observed_at,NULL fetched_at';
  $join=$odds?'LEFT JOIN fixture_odds o ON o.fixture_id=f.id':'';
  $rows=$db->query("SELECT u.id user_id,u.display_name,f.id,f.home,f.away,f.kickoff_utc,f.home_score actual_home,f.away_score actual_away,p.home_score,p.away_score,p.joker,$prices FROM predictions p JOIN users u ON u.id=p.user_id JOIN fixtures f ON f.id=p.fixture_id $join WHERE f.id IN ($ids) AND COALESCE(u.is_bot,0)=0 AND ".pc_listed_sql()." AND f.status IN ('FT','AET','PEN') AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL AND julianday(f.kickoff_utc)<=julianday('now') ORDER BY julianday(f.kickoff_utc),f.id,u.id")->fetchAll(PDO::FETCH_ASSOC);
- // SIM1 average points per match, for the humans-v-bots comparison.
- $simAvg=[];
- foreach($db->query("SELECT f.id,f.home_score actual_home,f.away_score actual_away,p.home_score,p.away_score FROM predictions p JOIN users u ON u.id=p.user_id JOIN fixtures f ON f.id=p.fixture_id WHERE f.id IN ($ids) AND u.is_bot=1 AND u.bot_grade=1") as $b){$simAvg[(int)$b['id']][]=recapPoints($b);}
- foreach($simAvg as $fid=>$list)$simAvg[$fid]=array_sum($list)/count($list);
  $csPrices=pcScorePrices($db,array_map('intval',explode(',',$ids)));
- $bestPrice=0;$exacts=[];$sim=['human'=>0,'bot'=>0,'picks'=>0];$calls=[];
+ $bestPrice=0;$exacts=[];$calls=[];
  foreach($rows as $r){
   $uid=(int)$r['user_id'];$fid=(int)$r['id'];$pts=recapPoints($r);
-  if(!isset($s['players'][$uid]))$s['players'][$uid]=['name'=>$r['display_name'],'points'=>0,'picks'=>0,'correct'=>0,'exact'=>0,'simPicks'=>0,'simDiff'=>0.0];
+  if(!isset($s['players'][$uid]))$s['players'][$uid]=['id'=>$uid,'name'=>$r['display_name'],'points'=>0,'picks'=>0,'correct'=>0,'exact'=>0];
   $p=&$s['players'][$uid];$p['points']+=pc_points((int)$r['home_score'],(int)$r['away_score'],(int)$r['actual_home'],(int)$r['actual_away'],!empty($r['joker'])); // table = competition points (joker doubles); other stats use raw 5/3/0
   $p['picks']++;$p['correct']+=(int)($pts>0);$p['exact']+=(int)($pts===5);
-  if(isset($simAvg[$fid])){$p['simPicks']++;$p['simDiff']+=$pts-$simAvg[$fid];$sim['human']+=$pts;$sim['bot']+=$simAvg[$fid];$sim['picks']++;}
   unset($p);
   if(!isset($s['matches'][$fid]))$s['matches'][$fid]=['fixture'=>$r,'picks'=>0,'correct'=>0,'exact'=>0];
   $s['matches'][$fid]['picks']++;$s['matches'][$fid]['correct']+=(int)($pts>0);$s['matches'][$fid]['exact']+=(int)($pts===5);
@@ -57,11 +53,6 @@ function recapData(PDO $db,array $ids):array{
   if($max>0)$s['top']=array_values(array_filter($table,fn($p)=>$p['points']===$max));
   $qualified=array_filter($s['players'],fn($p)=>$p['picks']>=$s['sharpMin']&&$p['points']>0);
   if($qualified){$rate=max(array_map(fn($p)=>$p['points']/$p['picks'],$qualified));$s['sharp']=array_values(array_filter($qualified,fn($p)=>abs($p['points']/$p['picks']-$rate)<1e-9));}
- }
- if($sim['picks']){
-  $beat=array_filter($s['players'],fn($p)=>$p['simPicks']>0&&$p['simDiff']>1e-9);
-  usort($beat,fn($a,$b)=>$b['simDiff']<=>$a['simDiff']);
-  $s['sim']=['human'=>$sim['human']/$sim['picks'],'bot'=>$sim['bot']/$sim['picks'],'picks'=>$sim['picks'],'beat'=>$beat,'players'=>count(array_filter($s['players'],fn($p)=>$p['simPicks']>0))];
  }
  // Crowd call: the single most popular result among real players (needs 2+ picks and no tie for top).
  foreach($calls as $fid=>$c){if(array_sum($c)<2)continue;arsort($c);$top=array_keys($c);if(count($c)>1&&$c[$top[0]]===$c[$top[1]])continue;
