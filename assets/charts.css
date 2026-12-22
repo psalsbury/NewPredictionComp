@@ -14,7 +14,10 @@
 .formpanel .formstrip{display:flex;gap:4px;margin:4px 0 12px}
 .formpanel .formstrip i{flex:1 1 0;width:auto;max-width:44px;height:34px;font-size:16px}
 .flowstrip .formlink{gap:8px;align-items:center}
-.flowstrip .formlink .formstrip i{width:22px;height:22px;font-size:13px}
+.flowstrip .formlink .formstrip i{width:28px;height:24px;font-size:14px}
+.weekstrip .wk-low{background:#b3363b;color:#fff}.weekstrip .wk-ok{background:#e9b03a;color:#1a1405}.weekstrip .wk-good{background:#1f7a45;color:#fff}.weekstrip .wk-great{background:#5df08f;color:#04210f}.weekstrip .wk-none{background:#33475a;color:#dfe8ee}
+.flowstrip .phoneonly{display:none}
+@media(max-width:720px){.flowstrip .phoneonly{display:inline}}
 .divbars,.plainbars{list-style:none;margin:10px 0;padding:0}
 .divbars li,.plainbars li{display:grid;grid-template-columns:minmax(90px,32%) minmax(0,1fr) 52px;align-items:center;gap:10px;min-height:32px;margin:0;padding:0;border:0;line-height:1.25}
 .divbars li:hover,.plainbars li:hover{background:rgba(160,180,200,.07)}
@@ -42,7 +45,7 @@
 .pickinsight .plainbars li{grid-template-columns:40px minmax(0,1fr) 44px;min-height:24px}
 .panel .pickinsight .plainbars{margin-left:0}
 @media(max-width:480px){.divbars li,.plainbars li{grid-template-columns:minmax(84px,34%) minmax(0,1fr) 46px;gap:8px}.dblabel{font-size:13px}}
-@media(max-width:720px){.flowstrip .flowhello,body.home-screen .flowstrip .flowhello{flex:1 1 40%}.flowstrip .formlink{order:1}.flowstrip a:not(.formlink){order:2}}
+@media(max-width:720px){.flowstrip .flowhello,body.home-screen .flowstrip .flowhello{flex:1 1 auto;margin-top:0}.flowstrip .formlink{flex:0 0 100%}}
 /* League race: position after each gameweek */
 :root{--ch-p1:#199e70;--ch-p2:#c98500;--ch-p3:#d55181;--ch-p4:#008300;--ch-p5:#9085e9}
 .rc-you{background:var(--ch-you)}.rc-p1{background:var(--ch-p1)}.rc-p2{background:var(--ch-p2)}.rc-p3{background:var(--ch-p3)}.rc-p4{background:var(--ch-p4)}.rc-p5{background:var(--ch-p5)}.rc-rest{background:var(--ch-flat)}

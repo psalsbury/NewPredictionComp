@@ -41,3 +41,29 @@ function pcFormStrip(array $form):string{
  foreach($form as $f)$h.='<i class="cs-'.($f['pts']===5?'exact':($f['pts']===3?'right':'miss')).'" title="'.pcCh($f['text'].': +'.$f['pts']).'">'.$f['pts'].'</i>';
  return $h.'</span>';
 }
+// Total points in each of the last few finished gameweeks, oldest first, jokers included as in the league tables.
+// A week is finished when all its matches are, or once a later gameweek has started (so one postponed match can't hold it up).
+// Starts at the player's first gameweek; pts is null for a week they sat out. [] when there is nothing to show.
+function pcRecentWeeks(PDO $db,int $uid,int $year,int $limit=5):array{
+ try{
+  $q=$db->prepare("SELECT g.gameweek gw,MIN(julianday(f.kickoff_utc))<=julianday('now') started,SUM(COALESCE(f.status,'') NOT IN ('FT','AET','PEN')) unplayed,COUNT(p.id) picks,COALESCE(SUM(p.points),0) pts
+   FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id LEFT JOIN predictions p ON p.fixture_id=f.id AND p.user_id=? WHERE g.season=? AND COALESCE(f.status,'')<>'SIM' GROUP BY g.gameweek ORDER BY g.gameweek");
+  $q->execute([$uid,$year]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+ }catch(Throwable $e){return [];}
+ $latest=0;foreach($rows as $r)if($r['started'])$latest=(int)$r['gw'];
+ $out=[];foreach($rows as $r){
+  if(!$r['started']||($r['unplayed']>0&&(int)$r['gw']===$latest)||(!$out&&!$r['picks']))continue;
+  $out[]=['gw'=>(int)$r['gw'],'pts'=>$r['picks']?(int)$r['pts']:null];
+ }
+ $out=array_slice($out,-$limit);return array_filter($out,fn($w)=>$w['pts']!==null)?$out:[];
+}
+// How good a gameweek total is. Set from real scores (2026/27): about a quarter of weeks are under 10 and one in six is 20 or more.
+function pcWeekBand(?int $pts):array{
+ return $pts===null?['none','no picks']:($pts>=20?['great','great']:($pts>=15?['good','good']:($pts>=10?['ok','average']:['low','low'])));
+}
+function pcWeekStrip(array $weeks):string{
+ if(!$weeks)return '';$text=[];$h='';
+ foreach($weeks as $w){[$cls,$word]=pcWeekBand($w['pts']);$t='Gameweek '.$w['gw'].': '.($w['pts']===null?$word:$w['pts'].($w['pts']===1?' point':' points').', '.$word);$text[]=$t;
+  $h.='<i class="wk-'.$cls.'" title="'.pcCh($t).'">'.($w['pts']??'–').'</i>';}
+ return '<span class="formstrip weekstrip" role="img" aria-label="'.pcCh(implode('. ',$text)).'">'.$h.'</span>';
+}
