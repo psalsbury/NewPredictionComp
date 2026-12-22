@@ -54,8 +54,6 @@ body>.footer p{max-width:900px;margin:8px auto}
  body.home-screen .flowstats{margin:16px 0;gap:10px}
  body.home-screen .flowstats>.flowstat{padding:14px}
  body.home-screen .flowstats strong{font-size:25px}
- body.home-screen .flowleaguegrid{gap:10px}
- body.home-screen .flowleague{padding:14px}
  body.home-screen #predict>.head{display:flex;align-items:center;justify-content:space-between;padding:22px 24px 18px;gap:16px}
  body.home-screen #predict>.head h1,body.home-screen #predict>.head h2{font-size:28px}
  body.home-screen .historybtn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;text-decoration:none}
@@ -87,11 +85,17 @@ body>.footer p{max-width:900px;margin:8px auto}
 /* Keep club names intact: wrap only at spaces, never hyphenate words. */
 #predict .team .clubnamelink,#predict .team span{hyphens:none;-webkit-hyphens:none;word-break:normal;overflow-wrap:normal;white-space:normal;text-overflow:clip;overflow:visible;min-width:0}
 
-.overallchoices{display:grid;grid-template-columns:1fr 1fr;gap:12px}.overallchoices>a{display:flex;flex-direction:column;gap:5px;padding:18px;border:1px solid #344657;border-radius:12px;background:#132532;text-decoration:none}.overallchoices strong{font-size:20px;color:#eef2f7}.overallchoices span{font-size:14px;color:#f4c542}.overallchoices>a:hover{border-color:#f4c542}
-#leaguesDialog .friendleaguecard{display:block;padding:20px;margin-bottom:14px}
-.friendleagueheading{display:flex;align-items:center;justify-content:space-between;gap:16px}.friendleagueheading h3{margin:0!important;font-size:22px}.friendleagueheading small{line-height:1.5;margin-top:5px}.friendleagueheading>.btn{flex-shrink:0;min-height:44px}
-.leagueinvite{margin-top:16px;padding-top:14px;border-top:1px solid #2b4252}.leagueinvite summary{cursor:pointer;color:#f4c542;font-weight:600;min-height:30px}.leagueinviteactions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.leagueinviteactions .copybtn,.leagueinvitecode .copybtn{min-height:42px;padding:8px 14px}.leagueinvitecode{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;color:#a8b3c3;font-size:14px}.leagueinvitecode strong{color:#eef2f7;letter-spacing:1px}.leaguepubliclink{display:inline-block;margin-top:14px;font-size:13px;color:#a8b3c3!important}
-@media(max-width:600px){#leaguesDialog .friendleaguecard{padding:16px}.friendleagueheading{align-items:stretch;flex-direction:column;gap:12px}.friendleagueheading>.btn{width:100%}.overallchoices>a{padding:15px}.overallchoices strong{font-size:19px}}
+/* League list: one row per league, the whole row is the link. */
+.leaguerowshead{margin:0 0 10px!important;color:#a8b3c3;font-size:14px;text-align:right}
+.leaguerows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.leaguerow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 14px;align-items:center;gap:14px;min-height:72px;padding:12px 16px;border:1px solid var(--line,#2b4252);border-radius:12px;background:var(--ink-2,#132532);color:#eef2f7;text-decoration:none}
+.leaguerow:hover,.leaguerow:focus-visible{border-color:#7adacf}
+.leaguerowicon{display:flex;color:#7adacf}
+.leaguerowname,.leaguerowme{display:flex;flex-direction:column;gap:3px;min-width:0}
+.leaguerowname strong{font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.leaguerows .leaguerow strong{color:#eef2f7}.leaguerowme{text-align:right}.leaguerowme strong{font-size:20px;line-height:1.2}
+.leaguerow small{color:#a8b3c3;font-size:14px;margin:0}
+.leaguerowgo{color:#a8b3c3;font-size:24px;line-height:1}
 
 .homeleagueactions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch;margin-top:16px}.homeleagueactions .copybtn,.homeleagueactions .leagueviewbtn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;margin:0;border:1px solid #40596a;border-radius:8px;background:#172b3a;color:#eef5f8;text-align:center;text-decoration:none;font:600 14px var(--font,system-ui);white-space:normal}.homeleagueactions .leagueviewbtn{border-color:#b39136;background:rgba(244,197,66,.09);color:#f4c542}.homeleagueactions>a.copybtn{grid-column:1/-1;justify-self:start;border:0;background:none;padding:2px 0;min-height:28px;color:#a8b3c3;font-size:13px}.homeleagueactions>button:hover{border-color:#f4c542}
 

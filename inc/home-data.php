@@ -96,8 +96,11 @@ if(!isset($leaderPeriods[$currentLeagueMonth])){
  $leaderPeriods[$currentLeagueMonth]=[$monthStart->format('M'),$monthStart,$monthStart->modify('+1 month')];
  $leaderPeriodList[$currentLeagueMonth]=['key'=>$currentLeagueMonth,'kind'=>'month','title'=>$monthStart->format('F Y'),'short'=>$monthStart->format('M'),'start'=>$monthStart,'end'=>$monthStart->modify('+1 month'),'season'=>$seasonYear,'gw'=>null,'range'=>'','started'=>true];
 }
-$leaderPeriod=(string)($_GET['table']??$currentLeagueMonth);
-if(!isset($leaderPeriodList[$leaderPeriod])||!$leaderPeriodList[$leaderPeriod]['started'])$leaderPeriod=$currentLeagueMonth;
+// League pages open on the latest gameweek; Month and Season are one tap away.
+$leaderDefault=$currentLeagueMonth;
+if(($_GET['screen']??'')==='leagues'&&($latestGw=pc_current_gameweek($db,$seasonYear)))$leaderDefault=$latestGw['key'];
+$leaderPeriod=is_string($_GET['table']??null)?$_GET['table']:$leaderDefault;
+if(!isset($leaderPeriodList[$leaderPeriod])||!$leaderPeriodList[$leaderPeriod]['started'])$leaderPeriod=$leaderDefault;
 $leaderPeriodInfo=$leaderPeriodList[$leaderPeriod];
 $leaderTitle=$leaderPeriodInfo['title'];$leaderStart=$leaderPeriodInfo['start'];$leaderEnd=$leaderPeriodInfo['end'];
 $leaderFixtureSql=pc_period_fixture_sql($leaderPeriodInfo,'f');

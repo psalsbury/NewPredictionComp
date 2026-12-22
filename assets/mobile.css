@@ -48,8 +48,6 @@
  .historyrow .matchodds{display:none!important}
  .historyscores{margin-top:2px!important}
  /* Leagues page */
- .overallchoices a{padding:12px 14px!important}
- .flowleague{padding:14px 16px!important}
  .leagueactions input,.leagueactions .btn{min-height:42px!important}
  /* Panels inside panels: less double padding at the edges */
  .standalonepanel{padding:18px 14px 22px!important}

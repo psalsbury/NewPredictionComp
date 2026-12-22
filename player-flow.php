@@ -1,22 +1,40 @@
 <?php
-function flowLeagueStanding(PDO $db,int $league,int $uid,DateTimeImmutable $start,DateTimeImmutable $end):array {
- $q=$db->prepare('SELECT u.id,COALESCE(SUM(CASE WHEN f.id IS NOT NULL THEN p.points ELSE 0 END),0) pts FROM league_members m JOIN users u ON u.id=m.user_id LEFT JOIN predictions p ON p.user_id=u.id LEFT JOIN fixtures f ON f.id=p.fixture_id AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?) WHERE m.league_id=? GROUP BY u.id');
- $q->execute([$start->format('c'),$end->format('c'),$league]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);$pts=0;foreach($rows as $r)if((int)$r['id']===$uid)$pts=(int)$r['pts'];return ['rank'=>1+count(array_filter($rows,fn($r)=>(int)$r['pts']>$pts)),'pts'=>$pts];
+// Position in one league for a period ($league 0 = everyone), numbered the same way as that league's table.
+function flowLeagueStanding(PDO $db,int $league,int $uid,array $period):array {
+ $scope=$league?'u.id IN (SELECT user_id FROM league_members WHERE league_id='.$league.')':'('.pc_listed_sql().' OR u.id='.$uid.')';
+ $q=$db->prepare('SELECT u.id,COALESCE(u.is_bot,0) bot,COALESCE(SUM(CASE WHEN f.id IS NOT NULL THEN p.points ELSE 0 END),0) pts FROM users u LEFT JOIN predictions p ON p.user_id=u.id LEFT JOIN fixtures f ON f.id=p.fixture_id AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)'.pc_period_fixture_sql($period,'f').' WHERE '.$scope.' GROUP BY u.id ORDER BY pts DESC,bot,u.id');
+ $q->execute([$period['start']->format('c'),$period['end']->format('c')]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);$rank=null;$pts=0;
+ foreach($rows as $i=>$r)if((int)$r['id']===$uid){$pts=(int)$r['pts'];$rank=$league?1+count(array_filter($rows,fn($x)=>(int)$x['pts']>$pts)):$i+1;}
+ return ['rank'=>$rank,'pts'=>$pts,'players'=>count($rows)];
 }
-function renderOverallLeagues(bool $listed,int $uid):void { ?>
-<section class="flowoverall"><h3>Play against everyone</h3><p>One set of predictions counts in every league.</p><div class="overallchoices"><a href="/leagues?global=1"><strong>This month</strong><span><?= (new DateTimeImmutable('now',new DateTimeZone('Europe/London')))->format('F') ?> table →</span></a><a href="/leagues?global=1&amp;table=season"><strong>Season</strong><span>Full season table →</span></a></div><?php if($uid<1):?><p class="flowmuted">Save your first prediction to join in.</p><?php elseif(!$listed):?><p class="flowmuted">Your row is visible only to you until you predict in two matchweeks or add an email.</p><?php endif;?></section>
-<?php }
+// The one way into any league: the same row for everyone's league and friends' leagues, each opening on the latest gameweek.
+function leagueRowsHtml(PDO $db,int $uid,array $leagues):string {
+ require_once __DIR__.'/inc/periods.php';$year=pcSeasonYear();
+ $gw=pc_current_gameweek($db,$year);$period=$gw?:pc_period($db,$year,'season');$e=fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES);
+ $icon=fn($d)=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
+ $world=$icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>');
+ $group=$icon('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.8 3.5 2.6 3.5 5.4"/>');
+ $h='<p class="leaguerowshead">'.$e($period['title']).'</p><ul class="leaguerows">';
+ foreach(array_merge([['id'=>0,'name'=>'Overall competition']],$leagues) as $l){
+  $id=(int)$l['id'];$st=flowLeagueStanding($db,$id,$uid,$period);
+  $h.='<li><a class="leaguerow" href="/leagues?'.($id?'league='.$id:'global=1').'"><span class="leaguerowicon">'.($id?$group:$world).'</span>'
+   .'<span class="leaguerowname"><strong>'.$e($l['name']).'</strong><small>'.$st['players'].' '.($st['players']===1?'player':'players').($id?'':', bots too').'</small></span>'
+   .($uid>0&&$st['rank']!==null?'<span class="leaguerowme"><strong>'.($st['pts']>0?'#'.$st['rank']:'–').'</strong><small>'.$st['pts'].' '.($st['pts']===1?'pt':'pts').'</small></span>':'')
+   .'<span class="leaguerowgo" aria-hidden="true">›</span></a></li>';
+ }
+ return $h.'</ul>';
+}
 // Signed-in home: one slim line, then straight into the matches.
 function renderPlayerHome(PDO $db,int $uid,array $user,array $week,array $leagues,DateTimeImmutable $start,DateTimeImmutable $end,array $pred):void {
  if(!empty($_GET['screen'])||$uid<1)return;
  $q=$db->prepare('SELECT COALESCE(SUM(p.points),0) FROM predictions p JOIN fixtures f ON f.id=p.fixture_id WHERE p.user_id=? AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)');
  $q->execute([$uid,$start->format('c'),$end->format('c')]);$points=(int)$q->fetchColumn();$n=count($leagues);$form=pcRecentForm($db,$uid,5);
  ?>
-<section class="flowhome flowstrip" aria-label="Your season"><p class="flowhello">Hi, <strong><?=htmlspecialchars((string)$user['display_name'])?></strong></p><a href="/leagues?global=1&amp;table=<?=(new DateTimeImmutable('now',new DateTimeZone('Europe/London')))->format('Y-m')?>&amp;focus=me#my-league-position"><strong><?=$points?></strong> season pts</a><a href="/leagues"><strong><?=$n?></strong> <span class="wideonly">friend </span><?=$n===1?'league':'leagues'?></a><?php if($form):?><a class="formlink" href="/my-results?tab=performance">Form <?=pcFormStrip($form)?></a><?php endif;?></section>
+<section class="flowhome flowstrip" aria-label="Your season"><p class="flowhello">Hi, <strong><?=htmlspecialchars((string)$user['display_name'])?></strong></p><a href="/leagues?global=1&amp;table=season&amp;focus=me#my-league-position"><strong><?=$points?></strong> season pts</a><a href="/leagues"><strong><?=$n?></strong> <span class="wideonly">friend </span><?=$n===1?'league':'leagues'?></a><?php if($form):?><a class="formlink" href="/my-results?tab=performance">Form <?=pcFormStrip($form)?></a><?php endif;?></section>
 <?php }
 // Leagues and the wider competition, under the matches.
-function renderPlayerHomeLeagues(PDO $db,int $uid,array $leagues,DateTimeImmutable $start,DateTimeImmutable $end):void {
+function renderPlayerHomeLeagues(PDO $db,int $uid,array $leagues):void {
  if(!empty($_GET['screen'])||$uid<1)return;
  ?>
-<section class="flowhome flowleagues" aria-label="My leagues"><h2>My leagues</h2><div class="flowleaguegrid"><a class="flowleague" href="/leagues?global=1"><strong>Overall competition</strong><span>Everyone, including bots</span><b>View table →</b></a><?php foreach(array_slice($leagues,0,3) as $l):$standing=flowLeagueStanding($db,(int)$l['id'],$uid,$start,$end);?><article class="flowleague"><strong><?=htmlspecialchars($l['name'])?></strong><span>Season #<?=$standing['rank']?> · <?=$standing['pts']?> pts · <?=(int)$l['member_count']?> members</span><div><a href="/leagues?league=<?=(int)$l['id']?>">View league →</a><button class="textbtn" type="button" data-name="<?=htmlspecialchars($l['name'],ENT_QUOTES)?>" data-code="<?=htmlspecialchars($l['code'],ENT_QUOTES)?>" onclick="shareLeague(this.dataset.name,this.dataset.code)">Invite friends</button></div></article><?php endforeach;?></div><?php if(!$leagues):?><p class="flowmuted"><a href="/leagues#lname">Create a league</a> and invite your friends, or <a href="/leagues#lcode">join with a code</a>.</p><?php endif;?><div class="homefeatureactions"><a class="ghost" href="/can-you-beat-sim1">Can you beat SIM1? →</a><a class="ghost" href="/recap">Player recaps →</a></div></section>
+<section class="flowhome flowleagues" aria-label="My leagues"><h2>My leagues</h2><?=leagueRowsHtml($db,$uid,array_slice($leagues,0,3))?><?php if(count($leagues)>3):?><p class="flowmuted"><a href="/leagues">All <?=count($leagues)+1?> leagues →</a></p><?php endif;?><?php if(!$leagues):?><p class="flowmuted"><a href="/leagues#lname">Create a league</a> and invite your friends, or <a href="/leagues#lcode">join with a code</a>.</p><?php endif;?><div class="homefeatureactions"><a class="ghost" href="/can-you-beat-sim1">Can you beat SIM1? →</a><a class="ghost" href="/recap">Player recaps →</a></div></section>
 <?php }
