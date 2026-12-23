@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/bot-name.php';
+require_once __DIR__.'/../clubs.php'; // pcFanBadge()
 // Live league table: confirmed points plus what each pick is earning from matches in progress
 // (live_scores, filled every minute by bin/live_scores.py). Display only: real points still come
 // from the confirmed full-time result.
@@ -39,11 +40,11 @@ function pcLiveRows(PDO $db, int $uid, int $leagueId, DateTimeImmutable $start, 
     $scope = $leagueId
         ? 'u.id IN (SELECT user_id FROM league_members WHERE league_id=' . (int)$leagueId . ')'
         : '(' . pc_listed_sql() . ' OR u.id=' . (int)$uid . ')';
-    $q = $db->query('SELECT u.id, u.display_name, CAST(COALESCE(u.is_bot,0) AS INTEGER) is_bot, CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade, COALESCE(t.pts,0) pts
+    $q = $db->query('SELECT u.id, u.display_name, u.supported_club, CAST(COALESCE(u.is_bot,0) AS INTEGER) is_bot, CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade, COALESCE(t.pts,0) pts
         FROM users u LEFT JOIN ' . pcTotalsSql($db, $start, $end, $fixtureSql) . ' t ON t.user_id=u.id WHERE ' . $scope . ' ORDER BY u.id');
     $rows = [];
     foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
-        $rows[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => $r['display_name'], 'is_bot' => (int)$r['is_bot'], 'bot_grade' => (int)$r['bot_grade'],
+        $rows[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => $r['display_name'], 'club' => (string)$r['supported_club'], 'is_bot' => (int)$r['is_bot'], 'bot_grade' => (int)$r['bot_grade'],
             'pts' => (int)$r['pts'], 'live' => 0, 'you' => (int)$r['id'] === $uid];
     }
     if (!$rows) return [];
@@ -89,7 +90,7 @@ function pcLiveTableHtml(?array $t, int $leagueId, string $period): string {
     $h .= '<ol class="liverows">';
     $row = function (array $r): string {
         $mv = $r['move'] > 0 ? '<span class="lmove up">↑' . $r['move'] . '</span>' : ($r['move'] < 0 ? '<span class="lmove down">↓' . abs($r['move']) . '</span>' : '<span class="lmove same">–</span>');
-        return '<li class="' . ($r['you'] ? 'you' : '') . '"><b class="lpos">' . $r['rank'] . '</b>' . $mv . '<span class="lname">' . htmlspecialchars($r['name']) . ($r['is_bot'] ? ' <small class="simbadge">' . pcBotLabel((int)$r['bot_grade']) . '</small>' : '') . '</span><span class="llive">' . ($r['live'] ? '+' . $r['live'] : '') . '</span><b class="ltotal">' . $r['total'] . '</b></li>';
+        return '<li class="' . ($r['you'] ? 'you' : '') . '"><b class="lpos">' . $r['rank'] . '</b>' . $mv . '<span class="lname">' . pcFanBadge($r['club'] ?? '', (bool)$r['is_bot']) . htmlspecialchars($r['name']) . ($r['is_bot'] ? ' <small class="simbadge">' . pcBotLabel((int)$r['bot_grade']) . '</small>' : '') . '</span><span class="llive">' . ($r['live'] ? '+' . $r['live'] : '') . '</span><b class="ltotal">' . $r['total'] . '</b></li>';
     };
     foreach ($show as $r) $h .= $row($r);
     if ($me && !$meShown) $h .= '<li class="gap" aria-hidden="true">…</li>' . $row($me);

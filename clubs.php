@@ -41,3 +41,11 @@ function pcClubAliases(string $name,?PDO $db=null):array {
  foreach(pcClubCatalog($db)['aliases'] as $alias=>$club)if($club===$canonical)$names[]=$alias;
  return array_values(array_unique($names));
 }
+
+/** Small crest of a player's favourite club, shown in front of their name in league tables. Bots and players without one get nothing. */
+function pcFanBadge(?string $club,bool $isBot=false):string {
+ $club=trim((string)$club);if($club===''||$isBot)return '';
+ $name=pcClubName($club);if(empty(pcClubCatalog()['clubs'][$name]['badge']))return '';
+ $e=htmlspecialchars($name,ENT_QUOTES,'UTF-8');
+ return '<img class="fanbadge" src="/club-logo.php?team='.urlencode($name).'" alt="'.$e.' fan" title="'.$e.' fan" width="20" height="20" loading="lazy">';
+}

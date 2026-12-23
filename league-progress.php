@@ -8,7 +8,7 @@ function friendLeagueProgress(PDO $db,int $leagueId,int $viewerId,DateTimeImmuta
  $timestamp=(int)round(((float)$last-2440587.5)*86400);$day=(new DateTimeImmutable('@'.$timestamp))->setTimezone(new DateTimeZone('Europe/London'))->setTime(0,0);
  $weekStart=$day->modify('-'.(((int)$day->format('N')+2)%7).' days');$weekEnd=$weekStart->modify('+7 days');$label='Week of '.$weekStart->format('d M');
  }
- $q=$db->prepare("SELECT u.id,u.display_name,CAST(u.is_bot AS INTEGER) is_bot,CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade,l.owner_user_id FROM league_members lm JOIN users u ON u.id=lm.user_id JOIN leagues l ON l.id=lm.league_id WHERE lm.league_id=?");
+ $q=$db->prepare("SELECT u.id,u.display_name,u.supported_club,CAST(u.is_bot AS INTEGER) is_bot,CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade,l.owner_user_id FROM league_members lm JOIN users u ON u.id=lm.user_id JOIN leagues l ON l.id=lm.league_id WHERE lm.league_id=?");
  $q->execute([$leagueId]);$members=[];foreach($q as $r){$r['id']=(int)$r['id'];$r['pts']=0;$r['before_pts']=0;$r['round_pts']=0;$r['is_owner']=$r['id']===(int)$r['owner_user_id']?1:0;$r['is_you']=$r['id']===$viewerId;unset($r['owner_user_id']);$members[$r['id']]=$r;}
  // Points before the latest completed week, and in it, added up by the database.
  $from=$weekStart?$weekStart->getTimestamp()/86400+2440587.5:9e9;$to=$weekEnd?$weekEnd->getTimestamp()/86400+2440587.5:9e9;

@@ -121,3 +121,5 @@ body main.resultspage>.content>.eyebrow{display:none}
  body main.pageframe.pageframe>aside>#leader.card{max-width:none;margin:0;padding:0;border:0;box-shadow:none;background:transparent}
  body main.pageframe.pageframe>aside>#leader>.head>small{display:none}
 }
+/* Favourite club crest in front of a player's name in league tables (pcFanBadge) */
+img.fanbadge{display:inline-block;width:20px;height:20px;object-fit:contain;vertical-align:middle;margin:0 8px 0 0;padding:0;border:0;border-radius:0;background:none}

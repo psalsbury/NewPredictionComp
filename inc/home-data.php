@@ -115,7 +115,7 @@ $leaderCount=(int)$db->query('SELECT COUNT(*) FROM users u'.$leaderScope)->fetch
 $leaderPages=max(1,(int)ceil($leaderCount/$leaderPageSize));
 $leaderPage=max(1,min($leaderPages,(int)($_GET['page']??1)));
 $leaderOffset=($leaderPage-1)*$leaderPageSize;
-$leaderSql="SELECT u.id,u.display_name,CASE WHEN ".pc_listed_sql()." THEN 1 ELSE 0 END listed,CAST(COALESCE(u.is_bot,0) AS INTEGER) is_bot,CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade,COALESCE(t.pts,0) pts
+$leaderSql="SELECT u.id,u.display_name,u.supported_club,CASE WHEN ".pc_listed_sql()." THEN 1 ELSE 0 END listed,CAST(COALESCE(u.is_bot,0) AS INTEGER) is_bot,CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade,COALESCE(t.pts,0) pts
  FROM users u LEFT JOIN ".pcTotalsSql($db,$leaderStart,$leaderEnd,$leaderFixtureSql)." t ON t.user_id=u.id
  ".$leaderScope." ORDER BY pts DESC,u.is_bot ASC,u.id LIMIT ".$leaderPageSize." OFFSET ".$leaderOffset;
 // Locate the current player's page using the same ordering as the table.
