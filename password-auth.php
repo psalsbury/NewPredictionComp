@@ -1,9 +1,11 @@
 <?php
 /* Shared display-name rules for registration, guest players and profile edits. Returns [status,message] or null. */
+require_once __DIR__.'/inc/rude.php'; // rude_name()
 const PC_NAME_MAX=20; // new and changed names; anyone with a longer one from before keeps it
 function pc_name_length(string $v):int{return preg_match_all('/./us',$v)?:strlen($v);} // characters, not bytes
 function pc_display_name_error(PDO $db,string $name,int $exceptId=0):?array{
  if(pc_name_length($name)<2||pc_name_length($name)>PC_NAME_MAX||!preg_match('/^[\p{L}\p{N}][\p{L}\p{N} _.-]*$/u',$name)||in_array(strtolower($name),['guest','admin','administrator'],true))return [400,'Choose a display name of 2–'.PC_NAME_MAX.' characters using letters, numbers, spaces, dots, underscores or hyphens.'];
+ if(rude_name($name))return [400,'Please choose a different name.'];
  $q=$db->prepare('SELECT id FROM users WHERE LOWER(display_name)=LOWER(?) AND id<>?');$q->execute([$name,$exceptId]);
  return $q->fetchColumn()?[409,'That display name is taken. Choose another.']:null;
 }

@@ -163,6 +163,7 @@ if(isset($_GET['api'])){
   if($_SERVER['REQUEST_METHOD']!=='POST'||!hash_equals((string)$_SESSION['registration_csrf'],(string)($in['csrf']??'')))pc_auth_error(403,'Please refresh and try again.');
   $n=trim((string)($in['name']??''));// Count characters, not bytes (no mbstring here); invalid UTF-8 fails the match too.
   if(!preg_match('/^.{2,80}$/us',$n))pc_auth_error(400,'Enter a league name of 2–80 characters.');
+  if(rude_name($n))pc_auth_error(400,'Please choose a different league name.');
   if($uid<1){http_response_code(401);echo json_encode(['ok'=>false,'need_name'=>true,'league_name'=>$n,'error'=>'Choose your player name to create your league.']);exit;}
   $db->beginTransaction();
   try{$c=code();$db->prepare('INSERT INTO leagues(code,name,owner_user_id) VALUES(?,?,?)')->execute([$c,$n,$uid]);$lid=(int)$db->lastInsertId();$db->prepare('INSERT INTO league_members(league_id,user_id) VALUES(?,?)')->execute([$lid,$uid]);$db->commit();}
