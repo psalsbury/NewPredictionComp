@@ -123,3 +123,17 @@ body main.resultspage>.content>.eyebrow{display:none}
 }
 /* Favourite club crest in front of a player's name in league tables (pcFanBadge) */
 img.fanbadge{display:inline-block;width:20px;height:20px;object-fit:contain;vertical-align:middle;margin:0 8px 0 0;padding:0;border:0;border-radius:0;background:none}
+/* Badge and name stay on one line; a long name wraps beside its badge */
+.fanname{display:inline-flex;align-items:center;max-width:100%;vertical-align:middle}.fanname>img.fanbadge{flex:0 0 20px}.fanname>span{min-width:0;overflow-wrap:anywhere}
+/* Name columns get the spare width; number columns stay as narrow as their figures */
+.leaguetable th:nth-child(2),.leaguetable td:nth-child(2),.bltable th:nth-child(2),.bltable td:nth-child(2){width:100%;overflow-wrap:anywhere}
+.leaguetable th:not(:nth-child(2)),.leaguetable td:not(:nth-child(2)),.bltable th:not(:nth-child(2)),.bltable td:not(:nth-child(2)){white-space:nowrap}
+.standings.leaguetable{table-layout:auto}.standings.leaguetable td:nth-child(2) .simbadge{margin-left:4px}@media(max-width:720px){.standings.leaguetable td:nth-child(2) .simbadge{margin-left:0}}
+.simbadge{white-space:nowrap}
+#leader .row>span{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}#leader .row>span .simbadge{margin-left:0}
+/* The name in the top bar uses the room there is and ends in … if it is still too long */
+header .sitenavigation a.siteaccount{display:block;flex:0 1 auto;min-width:44px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:720px){header .sitenavigation a.siteaccount{min-height:44px;padding-block:0;line-height:42px}}
+/* Room for a full name where the screen is wide enough */
+@container (min-width:700px){main .racechart{grid-template-columns:18px minmax(0,1fr) minmax(112px,32%)}}
+@media(min-width:900px){main .pickgrid tbody th{max-width:240px}}

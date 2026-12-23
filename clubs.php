@@ -49,3 +49,7 @@ function pcFanBadge(?string $club,bool $isBot=false):string {
  $e=htmlspecialchars($name,ENT_QUOTES,'UTF-8');
  return '<img class="fanbadge" src="/club-logo.php?team='.urlencode($name).'" alt="'.$e.' fan" title="'.$e.' fan" width="20" height="20" loading="lazy">';
 }
+// A player's name with their club badge in front. They stay together: a long name wraps beside the badge, never under it.
+function pcFanName(?string $club,bool $isBot,string $nameHtml):string {
+ $badge=pcFanBadge($club,$isBot);return $badge===''?$nameHtml:'<span class="fanname">'.$badge.'<span>'.$nameHtml.'</span></span>';
+}

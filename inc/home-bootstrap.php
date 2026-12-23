@@ -65,8 +65,13 @@ function pc_google_config(): ?array {
  $c=json_decode((string)file_get_contents($p),true);
  return is_array($c)&&!empty($c['client_id'])?$c:null;
 }
-// First 24 characters without splitting a multi-byte character (no mbstring on this server).
-function pc_cut24(string $v):string{return preg_match('/^.{0,24}/us',$v,$m)?$m[0]:substr($v,0,24);}
+// A name from Google or Apple, shortened to fit: whole words if possible.
+function pc_cut_name(string $v):string{
+ $v=trim($v);if(pc_name_length($v)<=PC_NAME_MAX)return $v;
+ $cut=preg_match('/^.{0,'.(PC_NAME_MAX+1).'}/us',$v,$m)?$m[0]:substr($v,0,PC_NAME_MAX+1);
+ $at=strrpos($cut,' ');if($at!==false&&$at>=2)return rtrim(substr($cut,0,$at));
+ return preg_match('/^.{0,'.PC_NAME_MAX.'}/us',$v,$m)?$m[0]:substr($v,0,PC_NAME_MAX);
+}
 // Called after someone proves they own $email (Google sign-in or an emailed sign-in link).
 // Rules (code review 2026-11-02):
 //  * Only a guest account (no email, Google or password) is ever merged into another account, and only
@@ -91,7 +96,7 @@ function pc_merge_account(PDO $db,int $currentId,string $email,?string $googleSu
    // nobody has this email and the current account (if any) already has its own: start a new account
    $newToken=token();$display=trim((string)($name??''));if($display==='')$display=strstr($email,'@',true)?:'Player';
    $s=$db->prepare('INSERT INTO users(token,display_name,email,email_verified_at,google_sub,avatar_url,onboarding_seen,apple_sub) VALUES(?,?,?,CURRENT_TIMESTAMP,?,?,0,?)');
-   $s->execute([$newToken,pc_cut24($display),$email,$googleSub,$avatar,$appleSub]);$db->commit();return $newToken;
+   $s->execute([$newToken,pc_cut_name($display),$email,$googleSub,$avatar,$appleSub]);$db->commit();return $newToken;
   }
   if($target && (int)$target['id']!==$currentId){
    $tid=(int)$target['id'];
@@ -109,7 +114,7 @@ function pc_merge_account(PDO $db,int $currentId,string $email,?string $googleSu
    if(empty($target['email_verified_at'])&&!empty($target['password_hash']))
    {$db->prepare('UPDATE users SET password_hash=NULL,token=? WHERE id=?')->execute([token(),$tid]);$db->prepare('DELETE FROM user_sessions WHERE user_id=?')->execute([$tid]);}
   } else {$tid=$currentId;$target=$cur;}
-  $display=$name&&preg_match('/^Player [A-F0-9]{4}$/',(string)($target['display_name']??''))?pc_cut24($name):null;
+  $display=$name&&preg_match('/^Player [A-F0-9]{4}$/',(string)($target['display_name']??''))?pc_cut_name($name):null;
   $sql='UPDATE users SET email=?,email_verified_at=CURRENT_TIMESTAMP';
   $vals=[$email];
   if($googleSub){$sql.=',google_sub=?';$vals[]=$googleSub;}
