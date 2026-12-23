@@ -23,6 +23,12 @@ function pcAwardsForPeriod(PDO $db,string $period,array $fixtureIds=[]):array{
   WHERE (a.period=? OR (a.award IN ('joker_hit','lone_wolf') AND a.fixture_id IN ($ids))) AND ".pc_listed_sql()." ORDER BY a.award,u.display_name");
  $q->execute([$period]);return pcAwardsCondensed($q->fetchAll(PDO::FETCH_ASSOC));
 }
+// The same award won by several players becomes one badge: "Sam, Jo, Alex and 12 others".
+function pcAwardsGrouped(array $awards):array{
+ $by=[];foreach($awards as $a)$by[$a['award'].'|'.$a['label']][]=$a;
+ return array_values(array_map(function(array $g){$names=[];foreach($g as $a)$names[$a['display_name']]=($names[$a['display_name']]??0)+1;
+  return ['display_name'=>pcNames(array_map(fn($n,$c)=>$n.($c>1?' ×'.$c:''),array_map('strval',array_keys($names)),$names)),'detail'=>count($g)===1?$g[0]['detail']:count($names).' players']+$g[0];},$by));
+}
 // One small label per award: "×2" for repeats, or the winner's name in a recap. The full detail is on /awards.
 function pcAwardBadge(array $a,bool $withName=false,int $times=1):string{
  $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');

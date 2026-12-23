@@ -175,14 +175,18 @@ function whatIf(PDO $db,int $uid,int $year):?array{
  $q->execute([$uid,...$range]);$mine=[];foreach($q as $r)$mine[(int)$r['id']]=$r;
  if(!$mine)return null;$in=implode(',',array_keys($mine));
  $bots=[];foreach($db->query("SELECT p.fixture_id,p.home_score,p.away_score FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($in) AND u.is_bot=1 AND u.bot_grade=1 AND u.id<>".$uid) as $r)$bots[(int)$r['fixture_id']][]=[(int)$r['home_score'],(int)$r['away_score']];
- $others=[];foreach($db->query("SELECT p.fixture_id,p.home_score,p.away_score FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($in) AND COALESCE(u.is_bot,0)=0 AND u.id<>".$uid." AND ".pc_listed_sql()) as $r)$others[(int)$r['fixture_id']][]=[(int)$r['home_score'],(int)$r['away_score']];
+ $others=pcCached($db,'crowd-'.$year,function()use($db,$where,$range){ // every listed player's picks: [match][score]=>how many
+  $q=$db->prepare("SELECT p.fixture_id,p.home_score,p.away_score FROM fixtures f JOIN predictions p ON p.fixture_id=f.id JOIN users u ON u.id=p.user_id WHERE $where AND COALESCE(u.is_bot,0)=0 AND ".pc_listed_sql().' ORDER BY p.fixture_id,p.user_id');
+  $q->execute($range);$c=[];foreach($q as $r){$k=(int)$r['home_score'].'-'.(int)$r['away_score'];$c[(int)$r['fixture_id']][$k]=($c[(int)$r['fixture_id']][$k]??0)+1;}return $c;});
+ $q=$db->prepare('SELECT 1 FROM users u WHERE u.id=? AND '.pc_listed_sql());$q->execute([$uid]); // your own pick isn't part of the crowd
+ if($q->fetchColumn())foreach($mine as $fid=>$r){$k=(int)$r['ph'].'-'.(int)$r['pa'];if(($others[$fid][$k]??0)>1)$others[$fid][$k]--;else unset($others[$fid][$k]);}
  $models=pcScoreModels($db,array_keys($mine));
  $ways=[];foreach(['two'=>'Always 2–1','one'=>'Always 1–1','crowd'=>'Following the crowd','bookie'=>"Bookies’ favourite score",'sim'=>'Expert bots’ average'] as $k=>$label)$ways[$k]=['label'=>$label,'n'=>0,'them'=>0.0,'you'=>0];
  foreach($mine as $fid=>$r){$x=(int)$r['ah'];$y=(int)$r['aa'];$you=predictionPoints((int)$r['ph'],(int)$r['pa'],$x,$y);
   $add=function(string $k,float $pts)use(&$ways,$you){$ways[$k]['n']++;$ways[$k]['them']+=$pts;$ways[$k]['you']+=$you;};
   $add('two',predictionPoints(2,1,$x,$y));$add('one',predictionPoints(1,1,$x,$y));
   // The crowd: the most popular result among other real players, then its most popular score. Needs two of them.
-  if(count($others[$fid]??[])>=2){$res=[];$lines=[];foreach($others[$fid] as [$h,$a]){$o=$h<=>$a;$res[$o]=($res[$o]??0)+1;$lines[$o][$h.'-'.$a]=($lines[$o][$h.'-'.$a]??0)+1;}
+  if(array_sum($others[$fid]??[])>=2){$res=[];$lines=[];foreach($others[$fid] as $line=>$c){[$h,$a]=array_map('intval',explode('-',(string)$line));$o=$h<=>$a;$res[$o]=($res[$o]??0)+$c;$lines[$o][$line]=$c;}
    arsort($res);$top=$lines[array_key_first($res)];arsort($top);[$h,$a]=array_map('intval',explode('-',(string)array_key_first($top)));$add('crowd',predictionPoints($h,$a,$x,$y));}
   if(!empty($models[$fid]['fav'])){[$h,$a]=array_map('intval',explode('-',$models[$fid]['fav']));$add('bookie',predictionPoints($h,$a,$x,$y));}
   if(!empty($bots[$fid])){$sum=0;foreach($bots[$fid] as [$h,$a])$sum+=predictionPoints($h,$a,$x,$y);$add('sim',$sum/count($bots[$fid]));}

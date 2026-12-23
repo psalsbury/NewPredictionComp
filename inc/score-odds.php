@@ -70,10 +70,10 @@ function pcMarketStats(PDO $db,array $ids):array{
  if(!$fx)return $st;$in=implode(',',array_keys($fx));
  $pts=fn(int $h,int $a,int $x,int $y)=>pc_points($h,$a,$x,$y);
  $simPicks=[];foreach($db->query("SELECT p.fixture_id,p.home_score,p.away_score FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($in) AND u.is_bot=1 AND u.bot_grade=1") as $r)$simPicks[(int)$r['fixture_id']][]=[(int)$r['home_score'],(int)$r['away_score']];
- $hum=$db->query("SELECT u.id,u.display_name,p.fixture_id,p.home_score,p.away_score FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($in) AND COALESCE(u.is_bot,0)=0 AND ".pc_listed_sql())->fetchAll(PDO::FETCH_ASSOC);
+ $hum=$db->query("SELECT u.id,u.display_name,p.fixture_id,p.home_score,p.away_score FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($in) AND COALESCE(u.is_bot,0)=0 AND ".pc_listed_sql(),PDO::FETCH_ASSOC);
  $crowd=[];
  foreach($hum as $r){$fid=(int)$r['fixture_id'];$f=$fx[$fid];$m=$models[$fid];$h=(int)$r['home_score'];$a=(int)$r['away_score'];$x=(int)$f['home_score'];$y=(int)$f['away_score'];$p=$pts($h,$a,$x,$y);
-  $id=(int)$r['id'];if(!isset($st['players'][$id]))$st['players'][$id]=['name'=>$r['display_name'],'n'=>0,'points'=>0,'expected'=>0.0];
+  $id=(int)$r['id'];if(!isset($st['players'][$id]))$st['players'][$id]=['id'=>$id,'name'=>$r['display_name'],'n'=>0,'points'=>0,'expected'=>0.0];
   $st['players'][$id]['n']++;$st['players'][$id]['points']+=$p;$st['players'][$id]['expected']+=pcScoreEv($m,$h,$a);
   $st['humans']['points']+=$p;$st['humans']['n']++;$crowd[$fid][$h.'-'.$a]=($crowd[$fid][$h.'-'.$a]??0)+1;
   if($p===5){$price=$m['prices'][$h.'-'.$a]??null;if($price!==null)$st['called'][]=['name'=>$r['display_name'],'fixture'=>$f,'price'=>$price,'prob'=>pcScoreProb($m,$h,$a)];}

@@ -25,11 +25,11 @@ function sim1ChallengeData(PDO $db,array $rows):?array{
  foreach($sim as $fid=>&$m){$m['avg']=array_sum($m['pts'])/count($m['pts']);$m['max']=max($m['pts']);arsort($m['lines']);$m['pick']=array_key_first($m['lines']);}unset($m);
  usort($squad,fn($a,$b)=>[$b['points'],$b['exact']]<=>[$a['points'],$a['exact']]);
  arsort($scorelines);
- $humans=$db->query("SELECT u.id,u.display_name,p.fixture_id,p.home_score,p.away_score,".PC_RAW_POINTS_SQL." points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=0 AND p.points IS NOT NULL AND ".pc_listed_sql()." ORDER BY p.fixture_id,u.id")->fetchAll(PDO::FETCH_ASSOC);
+ $humans=$db->query("SELECT u.id,u.display_name,p.fixture_id,p.home_score,p.away_score,".PC_RAW_POINTS_SQL." points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=0 AND p.points IS NOT NULL AND ".pc_listed_sql()." ORDER BY p.fixture_id,u.id",PDO::FETCH_ASSOC);
  $cs=pcScorePrices($db,array_keys($done));
  $players=[];$match=[];$giant=[];$hTotal=0;$sTotal=0.0;$cmp=0;
  foreach($humans as $h){$fid=(int)$h['fixture_id'];if(!isset($sim[$fid]))continue;$pts=(int)$h['points'];$avg=$sim[$fid]['avg'];
-  $id=(int)$h['id'];if(!isset($players[$id]))$players[$id]=['name'=>$h['display_name'],'picks'=>0,'points'=>0,'sim'=>0.0,'w'=>0,'d'=>0,'l'=>0,'fids'=>[]];
+  $id=(int)$h['id'];if(!isset($players[$id]))$players[$id]=['id'=>$id,'name'=>$h['display_name'],'picks'=>0,'points'=>0,'sim'=>0.0,'w'=>0,'d'=>0,'l'=>0,'fids'=>[]];
   $p=&$players[$id];$p['picks']++;$p['points']+=$pts;$p['sim']+=$avg;$p['fids'][]=$fid;
   if($pts>$avg+1e-9)$p['w']++;elseif($pts<$avg-1e-9)$p['l']++;else $p['d']++;unset($p);
   $match[$fid]['h'][]=$pts;$hTotal+=$pts;$sTotal+=$avg;$cmp++;
@@ -62,18 +62,22 @@ function sim1Personas():array{return [
  21=>['The Home & Away Specialist','Home record at home, away record away; backs a draw in tight games.'],
 ];}
 
-function renderSim1Challenge(PDO $db,array $rows,string $label,bool $ongoing,int $uid=0,bool $signedIn=false):string{
+function renderSim1Challenge(PDO $db,array $rows,string $label,bool $ongoing,int $uid=0,bool $signedIn=false,string $key='',int $page=0):string{
  $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
- $ladder=pcBotLadder($db,$rows,$uid);$d=$ladder?sim1ChallengeData($db,$rows):null;
+ $make=function()use($db,$rows):array{$l=pcBotLadder($db,$rows,0);if(!$l)return ['ladder'=>null,'d'=>null,'ms'=>null];
+  $d=sim1ChallengeData($db,$rows);if($d){$d['giants']=count($d['giant']);$d['giant']=array_slice($d['giant'],0,4);$d['blinds']=count($d['blind']);$d['blind']=array_slice($d['blind'],0,4);}
+  $ms=pcMarketStats($db,array_map(fn($f)=>(int)$f['id'],$rows));return ['ladder'=>$l,'d'=>$d,'ms'=>['matches'=>$ms['matches'],'humans'=>$ms['humans'],'sim'=>$ms['sim'],'bookie'=>$ms['bookie']]];};
+ ['ladder'=>$ladder,'d'=>$d,'ms'=>$ms]=$key!==''&&pcBotLadderIds($rows)?pcCached($db,'bots-'.$key,$make):$make();
+ if($ladder)$ladder=pcBotLadderFor($db,$ladder,$rows,$uid);
  if(!$ladder)return '<section class="panel s1card"><h2>Nothing to show yet</h2><p>Scores appear here once matches have finished.</p></section>';
- $h=renderBotLadder($ladder,$label,$ongoing,$signedIn).renderBotLadderPlayers($ladder,$uid,$ongoing);
+ $h=renderBotLadder($ladder,$label,$ongoing,$signedIn).renderBotLadderPlayers($ladder,$uid,$ongoing,$page,fn(int $p)=>'/can-you-beat-the-bots?period='.$key.'&players='.$p.'#players');
  if(!$d)return $h;
  $fx=fn($f)=>'<a href="/fixtures/'.(int)$f['id'].'">'.$e($f['home'].' '.$f['home_score'].'–'.$f['away_score'].' '.$f['away']).'</a>';
  $h.='<div class="s1grid"><section class="panel s1card"><h2>Best calls against the Expert bots</h2>';
  if(!$d['giant'])$h.='<p>Nobody has outscored all five Expert bots on a match'.($ongoing?' yet':'').'.</p>';
  else{$h.='<p class="note">Players who outscored all five Expert bots on a match.</p><ul class="s1list">';
-  foreach(array_slice($d['giant'],0,4) as $g)$h.='<li>'.$fx($g['fixture']).'<br><strong>'.$e($g['name']).'</strong> said '.$e($g['pred']).($g['pts']===5?' <span class="s1badge">Exact</span>':'').' · most Expert bots said '.$e($g['simPick']).'</li>';
-  $h.='</ul>'.(count($d['giant'])>4?'<p class="note">And '.(count($d['giant'])-4).' more.</p>':'');}
+  foreach($d['giant'] as $g)$h.='<li>'.$fx($g['fixture']).'<br><strong>'.$e($g['name']).'</strong> said '.$e($g['pred']).($g['pts']===5?' <span class="s1badge">Exact</span>':'').' · most Expert bots said '.$e($g['simPick']).'</li>';
+  $h.='</ul>'.($d['giants']>4?'<p class="note">And '.($d['giants']-4).' more.</p>':'');}
  $lines=array_map(fn($l)=>'<strong>'.$e($l).'</strong>',array_keys($d['scorelines']));$last=array_pop($lines);
  $h.='</section><section class="panel s1card"><h2>How to beat the Expert bots</h2><ul class="s1list"><li>Their favourite scores: '.($lines?implode(', ',$lines).' and ':'').$last.'.</li>'
   .'<li>It said draw <strong>'.$d['simDrawPct'].'%</strong> of the time. <strong>'.$d['drawPct'].'%</strong> of matches were draws.</li>'
@@ -81,15 +85,15 @@ function renderSim1Challenge(PDO $db,array $rows,string $label,bool $ongoing,int
   .($d['simDrawPct']+5<$d['drawPct']?'<p class="s1tip">Tip: a well-chosen draw is one of the best ways to beat it.</p>':'').'</section></div>';
  // Everything below is for people who like numbers.
  $h.='<details class="s1more"><summary>More Expert bot stats</summary><div class="s1grid">';
- if($d['players'])$h.='<section class="panel s1card s1wide"><h2>Same matches only</h2><p class="note">Your points against the average of the five Expert bots, on just the matches you predicted. A missed match doesn’t count against you. Jokers are left out.</p>'
-  .pcDivergingBars(array_map(fn($p)=>[$p['name'],$p['diff'],$p['name'].' '.$p['points'].', Expert bots '.number_format($p['sim'],1).' ('.$p['picks'].' matches)'],$d['players'])).'<div class="chartkey"><span><i class="cs-you"></i>Points ahead of the Expert bots</span><span><i class="cs-sim"></i>Points behind the Expert bots</span></div></section>';
- $ms=pcMarketStats($db,array_map(fn($f)=>(int)$f['id'],$rows));
+ $mineAt=array_search($uid,array_column($d['players'],'id'),true);[$bars,$trim]=pcTrimChart(array_map(fn($p)=>[$p['name'],$p['diff'],$p['name'].' '.$p['points'].', Expert bots '.number_format($p['sim'],1).' ('.$p['picks'].' matches)'],$d['players']),$mineAt===false?null:$mineAt);
+ if($d['players'])$h.='<section class="panel s1card s1wide"><h2>Same matches only</h2><p class="note">Your points against the average of the five Expert bots, on just the matches you predicted. A missed match doesn’t count against you. Jokers are left out.'.($trim?' '.$trim:'').'</p>'
+  .pcDivergingBars($bars).'<div class="chartkey"><span><i class="cs-you"></i>Points ahead of the Expert bots</span><span><i class="cs-sim"></i>Points behind the Expert bots</span></div></section>';
  if($ms['matches']){$pm=fn($p,$n)=>$n?number_format($p/$n,2):'–';
   $h.='<section class="panel s1card"><h2>Points per match</h2>'.pcPlainBars([['Real players',$hp=$ms['humans']['n']?$ms['humans']['points']/$ms['humans']['n']:0,$pm($ms['humans']['points'],$ms['humans']['n']),'you'],['Expert bots',$sp=$ms['sim']['n']?$ms['sim']['points']/$ms['sim']['n']:0,$pm($ms['sim']['points'],$ms['sim']['n']),'sim'],['The Bookie',$bp=$ms['bookie']['points']/$ms['matches'],$pm($ms['bookie']['points'],$ms['matches']),'bookie']],max($hp,$sp,$bp,0.01)).'<p class="note">The Bookie always picks the bookmakers’ favourite score.</p></section>';}
  $h.='<section class="panel s1card"><h2>The Expert bots got these wrong</h2>';
  if(!$d['blind'])$h.='<p>At least one Expert bot scored on every match.</p>';
- else{$h.='<p class="note">No Expert bot scored on '.count($d['blind']).' of '.$d['matches'].' matches.</p><ul class="s1list">';
-  foreach(array_slice($d['blind'],0,4) as $m)$h.='<li>'.$fx($m['fixture']).'<br><span class="note">Most said '.$e($m['pick']).'. '.($m['picks']?($m['right']?$m['right'].' of '.$m['picks'].' real player'.($m['picks']===1?'':'s').' got the result right':'No real player got it right either'):'No real players predicted it').'.</span></li>';
+ else{$h.='<p class="note">No Expert bot scored on '.$d['blinds'].' of '.$d['matches'].' matches.</p><ul class="s1list">';
+  foreach($d['blind'] as $m)$h.='<li>'.$fx($m['fixture']).'<br><span class="note">Most said '.$e($m['pick']).'. '.($m['picks']?($m['right']?$m['right'].' of '.$m['picks'].' real player'.($m['picks']===1?'':'s').' got the result right':'No real player got it right either'):'No real players predicted it').'.</span></li>';
   $h.='</ul>';}
  $h.='</section><section class="panel s1card s1wide"><h2>The five Expert bots</h2><ol class="s1squad">';
  $pers=sim1Personas();

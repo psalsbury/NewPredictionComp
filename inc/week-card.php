@@ -34,15 +34,12 @@ function pcWeekCard(PDO $db, int $uid, array $user, int $season, int $week, arra
         if ($myLeagues) {
             $l = $myLeagues[0];
             // Same rule as flowLeagueStanding(): rank = 1 + members with more points this season.
-            $q = $db->prepare('SELECT u.id,COALESCE(SUM(CASE WHEN f.id IS NOT NULL THEN p.points ELSE 0 END),0) pts FROM league_members m JOIN users u ON u.id=m.user_id LEFT JOIN predictions p ON p.user_id=u.id LEFT JOIN fixtures f ON f.id=p.fixture_id AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)' . $upTo . ' WHERE m.league_id=? GROUP BY u.id');
-            $q->execute([$seasonStart->format('c'), $seasonEnd->format('c'), (int)$l['id']]);
+            $q = $db->query('SELECT u.id,COALESCE(t.pts,0) pts FROM league_members m JOIN users u ON u.id=m.user_id LEFT JOIN ' . pcTotalsSql($db, $seasonStart, $seasonEnd, $upTo) . ' t ON t.user_id=u.id WHERE m.league_id=' . (int)$l['id']);
             $all = $q->fetchAll(PDO::FETCH_ASSOC); $mine = 0;
             foreach ($all as $r) if ((int)$r['id'] === $uid) $mine = (int)$r['pts'];
             $place = ['rank' => 1 + count(array_filter($all, fn($r) => (int)$r['pts'] > $mine)), 'of' => (int)$l['member_count'], 'name' => (string)$l['name'], 'code' => (string)$l['code']];
         } else {
-            $q = $db->prepare("SELECT u.id, COALESCE(SUM(CASE WHEN f.id IS NOT NULL THEN p.points ELSE 0 END),0) pts FROM users u LEFT JOIN predictions p ON p.user_id=u.id
-                LEFT JOIN fixtures f ON f.id=p.fixture_id AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)$upTo WHERE (" . pc_listed_sql() . " OR u.id=?) GROUP BY u.id");
-            $q->execute([$seasonStart->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $seasonEnd->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $uid]);
+            $q = $db->query('SELECT u.id, COALESCE(t.pts,0) pts FROM users u LEFT JOIN ' . pcTotalsSql($db, $seasonStart, $seasonEnd, $upTo) . ' t ON t.user_id=u.id WHERE (' . pc_listed_sql() . ' OR u.id=' . $uid . ')');
             $all = $q->fetchAll(PDO::FETCH_ASSOC); $mine = 0;
             foreach ($all as $r) if ((int)$r['id'] === $uid) $mine = (int)$r['pts'];
             $place = ['rank' => 1 + count(array_filter($all, fn($r) => (int)$r['pts'] > $mine)), 'of' => count($all), 'name' => 'the overall table', 'code' => ''];

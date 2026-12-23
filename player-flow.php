@@ -2,8 +2,8 @@
 // Position in one league for a period ($league 0 = everyone), numbered the same way as that league's table.
 function flowLeagueStanding(PDO $db,int $league,int $uid,array $period):array {
  $scope=$league?'u.id IN (SELECT user_id FROM league_members WHERE league_id='.$league.')':'('.pc_listed_sql().' OR u.id='.$uid.')';
- $q=$db->prepare('SELECT u.id,COALESCE(u.is_bot,0) bot,COALESCE(SUM(CASE WHEN f.id IS NOT NULL THEN p.points ELSE 0 END),0) pts FROM users u LEFT JOIN predictions p ON p.user_id=u.id LEFT JOIN fixtures f ON f.id=p.fixture_id AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)'.pc_period_fixture_sql($period,'f').' WHERE '.$scope.' GROUP BY u.id ORDER BY pts DESC,bot,u.id');
- $q->execute([$period['start']->format('c'),$period['end']->format('c')]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);$rank=null;$pts=0;
+ $q=$db->query('SELECT u.id,COALESCE(u.is_bot,0) bot,COALESCE(t.pts,0) pts FROM users u LEFT JOIN '.pcTotalsSql($db,$period['start'],$period['end'],pc_period_fixture_sql($period,'f')).' t ON t.user_id=u.id WHERE '.$scope.' ORDER BY pts DESC,bot,u.id');
+ $rows=$q->fetchAll(PDO::FETCH_ASSOC);$rank=null;$pts=0;
  foreach($rows as $i=>$r)if((int)$r['id']===$uid){$pts=(int)$r['pts'];$rank=$league?1+count(array_filter($rows,fn($x)=>(int)$x['pts']>$pts)):$i+1;}
  return ['rank'=>$rank,'pts'=>$pts,'players'=>count($rows)];
 }

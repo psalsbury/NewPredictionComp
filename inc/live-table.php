@@ -23,21 +23,30 @@ function pcLiveTable(PDO $db, int $uid, int $leagueId, DateTimeImmutable $start,
         $live = $q->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) { return null; }
     if (!$live) return null;
+    $make = fn(int $viewer) => pcLiveRows($db, $viewer, $leagueId, $start, $end, $fixtureSql, $live);
+    if ($leagueId) $list = $make($uid);
+    else { // everyone's table is the same for all, so share it until a score or the clock changes
+        $list = pcCached($db, 'live-' . sha1($start->format('c') . $end->format('c') . $fixtureSql), fn() => $make(0), sha1(serialize($live)));
+        if ($uid > 0 && !in_array($uid, array_column($list, 'id'), true)) $list = $make($uid); // a new player only they can see
+        foreach ($list as &$r) $r['you'] = $r['id'] === $uid;
+        unset($r);
+    }
+    return $list ? ['rows' => $list, 'matches' => $live, 'count' => count($list)] : null;
+}
+
+/** Every row of the live table in order. $live: the matches in progress. */
+function pcLiveRows(PDO $db, int $uid, int $leagueId, DateTimeImmutable $start, DateTimeImmutable $end, string $fixtureSql, array $live): array {
     $scope = $leagueId
         ? 'u.id IN (SELECT user_id FROM league_members WHERE league_id=' . (int)$leagueId . ')'
         : '(' . pc_listed_sql() . ' OR u.id=' . (int)$uid . ')';
-    $q = $db->prepare("SELECT u.id, u.display_name, CAST(COALESCE(u.is_bot,0) AS INTEGER) is_bot, CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade,
-        COALESCE(SUM(CASE WHEN f.id IS NOT NULL THEN p.points ELSE 0 END),0) pts
-        FROM users u LEFT JOIN predictions p ON p.user_id=u.id
-        LEFT JOIN fixtures f ON f.id=p.fixture_id AND julianday(f.kickoff_utc)>=julianday(:s) AND julianday(f.kickoff_utc)<julianday(:e)" . $fixtureSql . "
-        WHERE $scope GROUP BY u.id");
-    $q->execute([':s' => $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), ':e' => $end->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s')]);
+    $q = $db->query('SELECT u.id, u.display_name, CAST(COALESCE(u.is_bot,0) AS INTEGER) is_bot, CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade, COALESCE(t.pts,0) pts
+        FROM users u LEFT JOIN ' . pcTotalsSql($db, $start, $end, $fixtureSql) . ' t ON t.user_id=u.id WHERE ' . $scope . ' ORDER BY u.id');
     $rows = [];
     foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $rows[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => $r['display_name'], 'is_bot' => (int)$r['is_bot'], 'bot_grade' => (int)$r['bot_grade'],
             'pts' => (int)$r['pts'], 'live' => 0, 'you' => (int)$r['id'] === $uid];
     }
-    if (!$rows) return null;
+    if (!$rows) return [];
     $ids = implode(',', array_map(fn($m) => (int)$m['id'], $live));
     $byFixture = [];
     foreach ($live as $m) $byFixture[(int)$m['id']] = $m;
@@ -59,7 +68,7 @@ function pcLiveTable(PDO $db, int $uid, int $leagueId, DateTimeImmutable $start,
     unset($r);
     $list = array_values($rows);
     usort($list, fn($a, $b) => ($a['rank'] <=> $b['rank']) ?: ($a['is_bot'] <=> $b['is_bot']) ?: ($a['id'] <=> $b['id']));
-    return ['rows' => $list, 'matches' => $live, 'count' => count($list)];
+    return $list;
 }
 
 /** The live table box. Big tables show the top 10 plus the viewer's row. */

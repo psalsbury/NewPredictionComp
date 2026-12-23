@@ -7,6 +7,7 @@ User=www-data
 Group=www-data
 EnvironmentFile=/etc/predictioncomp/quiz-agent.env
 ExecStart=/usr/bin/python3 /opt/predictioncomp/bin/sync_competition.py
+ExecStartPost=-/usr/bin/python3 /opt/predictioncomp/bin/warm_pages.py
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/var/lib/predictioncomp /var/cache/predictioncomp

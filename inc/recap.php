@@ -24,7 +24,7 @@ function recapData(PDO $db,array $ids):array{
  $odds=(bool)$db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fixture_odds'")->fetchColumn();
  $prices=$odds?'o.home price_home,o.draw price_draw,o.away price_away,o.observed_at,o.fetched_at':'NULL price_home,NULL price_draw,NULL price_away,NULL observed_at,NULL fetched_at';
  $join=$odds?'LEFT JOIN fixture_odds o ON o.fixture_id=f.id':'';
- $rows=$db->query("SELECT u.id user_id,u.display_name,f.id,f.home,f.away,f.kickoff_utc,f.home_score actual_home,f.away_score actual_away,p.home_score,p.away_score,p.joker,$prices FROM predictions p JOIN users u ON u.id=p.user_id JOIN fixtures f ON f.id=p.fixture_id $join WHERE f.id IN ($ids) AND COALESCE(u.is_bot,0)=0 AND ".pc_listed_sql()." AND f.status IN ('FT','AET','PEN') AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL AND julianday(f.kickoff_utc)<=julianday('now') ORDER BY julianday(f.kickoff_utc),f.id,u.id")->fetchAll(PDO::FETCH_ASSOC);
+ $rows=$db->query("SELECT u.id user_id,u.display_name,f.id,f.home,f.away,f.kickoff_utc,f.home_score actual_home,f.away_score actual_away,p.home_score,p.away_score,p.joker,$prices FROM predictions p JOIN users u ON u.id=p.user_id JOIN fixtures f ON f.id=p.fixture_id $join WHERE f.id IN ($ids) AND COALESCE(u.is_bot,0)=0 AND ".pc_listed_sql()." AND f.status IN ('FT','AET','PEN') AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL AND julianday(f.kickoff_utc)<=julianday('now') ORDER BY julianday(f.kickoff_utc),f.id,u.id",PDO::FETCH_ASSOC);
  $csPrices=pcScorePrices($db,array_map('intval',explode(',',$ids)));
  $bestPrice=0;$exacts=[];$calls=[];
  foreach($rows as $r){
@@ -38,7 +38,7 @@ function recapData(PDO $db,array $ids):array{
   $s['picks']++;$s['correct']+=(int)($pts>0);$s['exact']+=(int)($pts===5);
   $calls[$fid][(int)$r['home_score']<=>(int)$r['away_score']]=($calls[$fid][(int)$r['home_score']<=>(int)$r['away_score']]??0)+1;
   $price=recapPrice($r);
-  if($pts===5){$r['price']=$price;$r['cs']=$csPrices[$fid][$r['home_score'].'-'.$r['away_score']]??null;$exacts[$fid][]=$r;}
+  if($pts===5){$r['price']=$price;$r['cs']=$csPrices[$fid][$r['home_score'].'-'.$r['away_score']]??null;$exacts[$fid][]=isset($exacts[$fid])?['user_id'=>$uid,'display_name'=>$r['display_name']]:$r;} // only the first keeps the full row
   if($pts>0&&$price!==null){
    $r['price']=$price;
    if($price>$bestPrice){$bestPrice=$price;$s['best']=[$r];}elseif($price===$bestPrice)$s['best'][]=$r;

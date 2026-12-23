@@ -18,9 +18,21 @@ function pcBotLevelItems():string{
  $h='';foreach(pcBotLevels() as $g=>[$name,$text])$h.='<li><strong>'.$name.' bots</strong><br>'.$text.'</li>';return $h;
 }
 // Totals over the finished, scored matches in $rows: the best bot at each level, and every listed player (plus $uid).
-function pcBotLadder(PDO $db,array $rows,int $uid):?array{
+function pcBotLadderIds(array $rows):array{
  $ids=[];foreach($rows as $f)if(in_array($f['status'],['FT','AET','PEN'],true)&&$f['home_score']!==null&&$f['away_score']!==null&&strtotime($f['kickoff_utc'])<=time())$ids[]=(int)$f['id'];
- if(!$ids)return null;
+ return $ids;
+}
+// The shared ladder with one player's own result picked out; adds them if they are too new to be on it.
+function pcBotLadderFor(PDO $db,array $d,array $rows,int $uid):array{
+ if($uid<1)return $d;
+ foreach($d['players'] as $p)if($p['id']===$uid){$d['me']=$p;return $d;}
+ $q=$db->prepare('SELECT u.display_name name,COUNT(*) picks,SUM(p.points) pts FROM predictions p JOIN users u ON u.id=p.user_id WHERE u.id=? AND COALESCE(u.is_bot,0)=0 AND p.points IS NOT NULL AND p.fixture_id IN ('.implode(',',pcBotLadderIds($rows)).') GROUP BY u.id');
+ $q->execute([$uid]);$r=$q->fetch(PDO::FETCH_ASSOC);if(!$r)return $d;
+ $pts=(int)$r['pts'];$d['me']=['id'=>$uid,'name'=>$r['name'],'pts'=>$pts,'picks'=>(int)$r['picks'],'beat'=>array_keys(array_filter($d['levels'],fn($l)=>$pts>$l['pts']))];
+ $d['players'][]=$d['me'];usort($d['players'],fn($a,$b)=>$b['pts']<=>$a['pts']);return $d;
+}
+function pcBotLadder(PDO $db,array $rows,int $uid):?array{
+ $ids=pcBotLadderIds($rows);if(!$ids)return null;
  $q=$db->prepare('SELECT u.id,u.display_name name,COALESCE(u.is_bot,0) bot,COALESCE(u.bot_grade,5) grade,COUNT(*) picks,SUM(p.points) pts FROM predictions p JOIN users u ON u.id=p.user_id
   WHERE p.points IS NOT NULL AND p.fixture_id IN ('.implode(',',$ids).') AND (u.is_bot=1 OR u.id=? OR '.pc_listed_sql().') GROUP BY u.id ORDER BY pts DESC,u.display_name COLLATE NOCASE');
  $q->execute([$uid]);$levels=[];$players=[];
@@ -57,14 +69,12 @@ function renderBotLadder(array $d,string $when,bool $ongoing,bool $signedIn):str
  return $h.'</section>';
 }
 // Everyone's points and the hardest level each player beat.
-function renderBotLadderPlayers(array $d,int $uid,bool $ongoing):string{
+function renderBotLadderPlayers(array $d,int $uid,bool $ongoing,int $page=0,?callable $href=null):string{
  $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');$all=$d['players'];if(!$all)return '';
  $rank=0;$last=null;$rows=[];$sim1=0;
  foreach($all as $i=>$p){if($p['pts']!==$last){$rank=$i+1;$last=$p['pts'];}$hard=$p['beat']?min($p['beat']):0;$sim1+=(int)in_array(1,$p['beat'],true);
   $rows[]=['mine'=>$p['id']===$uid,'html'=>'<tr'.($p['id']===$uid?' class="me"':'').'><td>'.$rank.'</td><td class="l">'.($p['id']===$uid?'You':$e($p['name'])).'</td><td><b>'.$p['pts'].'</b></td><td>'.($hard?'<span class="blbadge">'.pcSimLevelIcon($hard,20).pcBotLevelWord($hard).'</span>':'<span class="blnone">None</span>').'</td></tr>'];}
  $head='<table class="bltable"><thead><tr><th>#</th><th class="l">Player</th><th>Points</th><th>Hardest beaten</th></tr></thead><tbody>';
- $first='';$rest='';foreach($rows as $i=>$r)if($i<10||$r['mine'])$first.=$r['html'];else $rest.=$r['html'];
  $n=count($all);
- return '<section class="panel s1card"><h2>How everyone did</h2><p class="note">'.($sim1?$sim1.' of '.$n.' players '.($ongoing?'are beating':'beat').' the Expert bots.':'Nobody '.($ongoing?'is beating the Expert bots yet.':'beat the Expert bots this time.')).'</p>'.$head.$first.'</tbody></table>'
-  .($rest!==''?'<details class="charttable"><summary>Show all '.$n.' players</summary>'.$head.$rest.'</tbody></table></details>':'').'</section>';
+ return '<section class="panel s1card" id="players"><h2>How everyone did</h2><p class="note">'.($sim1?$sim1.' of '.$n.' players '.($ongoing?'are beating':'beat').' the Expert bots.':'Nobody '.($ongoing?'is beating the Expert bots yet.':'beat the Expert bots this time.')).'</p>'.pcPlayerTable($rows,$head,$page,$href??fn(int $p)=>'?players='.$p.'#players').'</section>';
 }

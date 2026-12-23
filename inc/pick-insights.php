@@ -6,16 +6,18 @@ require_once __DIR__.'/charts.php';
 function pcPickInsights(PDO $db,array $fixtureIds,int $uid=0):array{
  $ids=array_values(array_unique(array_filter(array_map('intval',$fixtureIds))));if(!$ids)return [];
  $out=[];$in=implode(',',$ids);
- $rows=$db->query("SELECT p.fixture_id,p.home_score,p.away_score,p.user_id,f.home_score ah,f.away_score aa,f.status FROM predictions p JOIN users u ON u.id=p.user_id JOIN fixtures f ON f.id=p.fixture_id
-  WHERE p.fixture_id IN ($in) AND COALESCE(u.is_bot,0)=0 AND julianday(f.kickoff_utc)<=julianday('now')")->fetchAll(PDO::FETCH_ASSOC);
+ $mine=[];if($uid>0)foreach($db->query("SELECT fixture_id,home_score,away_score FROM predictions WHERE user_id=$uid AND fixture_id IN ($in)") as $r)$mine[(int)$r['fixture_id']]=(int)$r['home_score'].'-'.(int)$r['away_score'];
+ // Equal scores keep first-come order: MIN(user_id) is the earliest player to have picked it.
+ $rows=$db->query("SELECT p.fixture_id,p.home_score,p.away_score,COUNT(*) n,f.home_score ah,f.away_score aa,f.status FROM fixtures f JOIN predictions p ON p.fixture_id=f.id
+  WHERE f.id IN ($in) AND julianday(f.kickoff_utc)<=julianday('now') AND p.user_id NOT IN (SELECT id FROM users WHERE is_bot=1) GROUP BY p.fixture_id,p.home_score,p.away_score ORDER BY p.fixture_id,MIN(p.user_id)")->fetchAll(PDO::FETCH_ASSOC);
  foreach($rows as $r){
-  $fid=(int)$r['fixture_id'];$k=(int)$r['home_score'].'-'.(int)$r['away_score'];
+  $fid=(int)$r['fixture_id'];$k=(int)$r['home_score'].'-'.(int)$r['away_score'];$n=(int)$r['n'];
   $o=&$out[$fid];$o??=['n'=>0,'counts'=>[],'mine'=>null,'same'=>0,'result'=>0,'exact'=>0,'final'=>false];
-  $o['n']++;$o['counts'][$k]=($o['counts'][$k]??0)+1;
-  if((int)$r['user_id']===$uid)$o['mine']=$k;
+  $o['n']+=$n;$o['counts'][$k]=$n;
+  if(($mine[$fid]??null)===$k)$o['mine']=$k;
   if(in_array($r['status'],['FT','AET','PEN'],true)&&$r['ah']!==null){
    $o['final']=true;$pts=pc_points((int)$r['home_score'],(int)$r['away_score'],(int)$r['ah'],(int)$r['aa']);
-   $o['result']+=(int)($pts>0);$o['exact']+=(int)($pts===PC_POINTS_EXACT);
+   $o['result']+=$pts>0?$n:0;$o['exact']+=$pts===PC_POINTS_EXACT?$n:0;
   }
   unset($o);
  }

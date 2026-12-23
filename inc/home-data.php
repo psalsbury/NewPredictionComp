@@ -115,16 +115,15 @@ $leaderCount=(int)$db->query('SELECT COUNT(*) FROM users u'.$leaderScope)->fetch
 $leaderPages=max(1,(int)ceil($leaderCount/$leaderPageSize));
 $leaderPage=max(1,min($leaderPages,(int)($_GET['page']??1)));
 $leaderOffset=($leaderPage-1)*$leaderPageSize;
-$leaderSql="SELECT u.id,u.display_name,CASE WHEN ".pc_listed_sql()." THEN 1 ELSE 0 END listed,CAST(COALESCE(u.is_bot,0) AS INTEGER) is_bot,CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade,COALESCE(SUM(CASE WHEN f.id IS NOT NULL THEN p.points ELSE 0 END),0) pts
- FROM users u LEFT JOIN predictions p ON p.user_id=u.id
- LEFT JOIN fixtures f ON f.id=p.fixture_id AND julianday(f.kickoff_utc)>=julianday(:period_start) AND julianday(f.kickoff_utc)<julianday(:period_end)".$leaderFixtureSql."
- ".$leaderScope." GROUP BY u.id ORDER BY pts DESC,u.is_bot ASC,u.id LIMIT ".$leaderPageSize." OFFSET ".$leaderOffset;
+$leaderSql="SELECT u.id,u.display_name,CASE WHEN ".pc_listed_sql()." THEN 1 ELSE 0 END listed,CAST(COALESCE(u.is_bot,0) AS INTEGER) is_bot,CAST(COALESCE(u.bot_grade,5) AS INTEGER) bot_grade,COALESCE(t.pts,0) pts
+ FROM users u LEFT JOIN ".pcTotalsSql($db,$leaderStart,$leaderEnd,$leaderFixtureSql)." t ON t.user_id=u.id
+ ".$leaderScope." ORDER BY pts DESC,u.is_bot ASC,u.id LIMIT ".$leaderPageSize." OFFSET ".$leaderOffset;
 // Locate the current player's page using the same ordering as the table.
 $leaderFocusMe=$uid>0&&((($_GET['focus']??'')==='me')||((($_GET['screen']??'')==='leagues')&&!isset($_GET['page'])));
 if($leaderFocusMe&&!$selectedLeagueId){
  $positionSql=preg_replace('/ LIMIT [0-9]+ OFFSET [0-9]+$/','',$leaderSql);
  $positionStmt=$db->prepare($positionSql);
- $positionStmt->execute([':period_start'=>$leaderStart->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),':period_end'=>$leaderEnd->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s')]);
+ $positionStmt->execute();
  foreach($positionStmt->fetchAll(PDO::FETCH_ASSOC) as $index=>$entry){
   if((int)$entry['id']===$uid){
    $leaderPage=intdiv($index,$leaderPageSize)+1;
@@ -135,7 +134,7 @@ if($leaderFocusMe&&!$selectedLeagueId){
  }
 }
 $leaderStmt=$db->prepare($leaderSql);
-$leaderStmt->execute([':period_start'=>$leaderStart->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),':period_end'=>$leaderEnd->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s')]);
+$leaderStmt->execute();
 $leaders=$leaderStmt->fetchAll(PDO::FETCH_ASSOC);
 // Live table (matches in progress).
 require_once PC_ROOT.'/inc/live-table.php';
