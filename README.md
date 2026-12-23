@@ -126,6 +126,8 @@ On reruns, future unlocked bot picks are recalculated using the latest available
 
 ## Bot strategy v4
 
+Bot levels are numbered in the code (sim1 = Expert … sim5 = Random); people only ever see the level names (inc/bot-name.php).
+
 SIM1–SIM4 use regularised, recency-weighted attack and defence estimates, home/away form, and cached prior-season results from football-data.co.uk. Missing or sparse team histories shrink toward league scoring rates. Valid stored pre-match 1X2 odds adjust the result probabilities after removing bookmaker margin; unavailable, stale or post-cutoff prices are ignored. Predictions maximise competition utility: 3 × P(correct result) + 2 × P(exact score), since an exact result earns 5 in total.
 
 All five levels use a common plausible score prior. Level 1 strongly favours high-utility picks; levels 2, 3 and 4 become progressively less selective. Level 5 is independent of teams and odds and samples common football scores. Exponential utility weights ensure the expected strength order, although chance can reverse short-term league positions. Favourite-club loyalty and draw-seeking personality adjustments no longer override football probabilities.

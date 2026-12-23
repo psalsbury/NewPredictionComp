@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
-// Bot predictions as public content: per-match consensus, a one-line summary for weekly guides, and the weekly "Can you beat SIM1?" table.
+// Bot predictions as public content: per-match consensus, a one-line summary for weekly guides, and the weekly "Can you beat the Expert bots?" table.
 // Before kick-off only aggregates are shown: the result split, popular scores from SIM2-SIM5, and SIM1's lean on the result. SIM1's exact picks
 // (and SIM1's share of the popular scores) appear once a match locks, so nobody can copy the strongest bots' scores.
+require_once __DIR__.'/inc/bot-name.php';
 require_once __DIR__.'/inc/scoring.php';
 require_once __DIR__.'/inc/listing.php';
 
@@ -54,7 +55,7 @@ function botConsensusBlock(PDO $db,array $match):void{
  if($sim1['n']){
   $lean=pcLean($sim1,$match['home'],$match['away']);$leanCount=max($sim1['out']);
   $simTop=array_slice($sim1['scores'],0,3,true);$b=[];foreach($simTop as $score=>$c)$b[]='<strong>'.e($score).'</strong> ('.$c.')';
-  echo '<p><span class="simbadge">SIM1</span> The strongest bots '.($locked?'picked ':'are picking ').implode(', ',$b).($locked?'':' (leaning '.e($lean).')').'.</p>';
+  echo '<p><span class="simbadge">Expert bots</span> The strongest bots '.($locked?'picked ':'are picking ').implode(', ',$b).($locked?'':' (leaning '.e($lean).')').'.</p>';
  }
  if($finished&&!$scored){
   echo '<p class="note">Points for this match are still being worked out. Check back shortly to see how each level scored.</p>';
@@ -62,14 +63,14 @@ function botConsensusBlock(PDO $db,array $match):void{
   $byGrade=[];foreach($picks as $p){$g=(int)$p['grade'];$byGrade[$g][]=(int)$p['points'];}
   ksort($byGrade);
   echo '<h3>How each level scored</h3><div class="botgrades">';
-  foreach($byGrade as $g=>$pts)echo '<div><span class="simbadge">SIM'.$g.'</span><b>'.number_format(array_sum($pts)/count($pts),1).'</b><small>avg points · '.count(array_filter($pts,fn($x)=>$x===5)).' exact</small></div>';
+  foreach($byGrade as $g=>$pts)echo '<div><span class="simbadge">'.pcBotLabel((int)$g).'s</span><b>'.number_format(array_sum($pts)/count($pts),1).'</b><small>avg points · '.count(array_filter($pts,fn($x)=>$x===5)).' exact</small></div>';
   echo '</div>';
   $q=$db->prepare('SELECT AVG('.PC_RAW_POINTS_SQL.') avg,COUNT(*) n FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id=? AND COALESCE(u.is_bot,0)=0');$q->execute([(int)$match['id']]);$hum=$q->fetch(PDO::FETCH_ASSOC);
   if((int)$hum['n']>=3)echo '<p>Real players averaged <strong>'.number_format((float)$hum['avg'],1).'</strong> points from '.pcCount((int)$hum['n'],'prediction').'.</p>';
  }elseif(!$locked){
   echo '<a class="cta" href="/?fixture='.(int)$match['id'].'#predict">Think you know better? Predict it</a>';
  }
- echo '<p class="note">SIM players are bots. SIM1 is the hardest to beat; SIM5 just guesses. <a href="/beat-the-bots">Meet the bots</a>.</p></section>';
+ echo '<p class="note">Expert bots are the hardest to beat; Random bots just guess. <a href="/beat-the-bots">Meet the bots</a>.</p></section>';
 }
 
 /** Club page: what the bots and the odds say about the club's next match, then how players did on its last one. Real players' picks stay private until kick-off. */
@@ -99,7 +100,7 @@ function botConsensusLine(PDO $db,array $match):string{
  $s=pcPickSummary($picks);$lean=pcLean($s,$match['home'],$match['away']);$score=array_key_first(pcPickSummary(pcVisibleScorePicks($picks,$match))['scores']);
  $sim1=pcPickSummary(array_filter($picks,fn($p)=>(int)$p['grade']===1));
  $text='Bot consensus: '.($lean==='Split'?'split on the result':$lean.' '.pcPct(max($s['out']),$s['n']).'%').($score!==null?' · most picked '.$score:'');
- if($sim1['n'])$text.=' · SIM1 lean: '.pcLean($sim1,$match['home'],$match['away']);
+ if($sim1['n'])$text.=' · Expert bots lean: '.pcLean($sim1,$match['home'],$match['away']);
  return '<p class="botline">'.e($text).'</p>';
 }
 
@@ -121,17 +122,17 @@ function beatSim1Data(PDO $db,array $rows,?array $memberIds=null):?array{
  $humans=$db->query("SELECT u.display_name,$listed listed,SUM(".PC_RAW_POINTS_SQL.") pts,COUNT(*) picks FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND COALESCE(u.is_bot,0)=0$scope GROUP BY u.id ORDER BY pts DESC,u.id")->fetchAll(PDO::FETCH_ASSOC);
  return ['matches'=>count($done),'complete'=>count($done)===count($playable),'best'=>$best,'best_name'=>(string)$sim[0]['display_name'],'avg'=>$avg,'humans'=>$humans,'beat'=>count(array_filter($humans,fn($h)=>(int)$h['pts']>$best))];
 }
-function beatSim1Block(PDO $db,array $rows,string $heading='Can you beat SIM1?',string $weekLabel='',?array $memberIds=null):void{
+function beatSim1Block(PDO $db,array $rows,string $heading='Can you beat the Expert bots?',string $weekLabel='',?array $memberIds=null):void{
  $d=beatSim1Data($db,$rows,$memberIds);if(!$d)return;
- echo '<section class="panel beatsim1"><h2>'.e($heading).'</h2><p>'.($weekLabel!==''?e($weekLabel).': ':'').'The best <span class="simbadge">SIM1</span> bot, '.e($d['best_name']).', scored <strong>'.$d['best'].' points</strong> from '.pcCount($d['matches'],'finished match','finished matches').' (SIM1 average '.number_format($d['avg'],1).').</p>';
- if(!$d['humans']){echo '<p>No real players predicted these matches. <a href="/#predict">Be the first to take SIM1 on</a>.</p></section>';return;}
- echo '<p>'.($d['beat']?pcCount($d['beat'],'player').' '.($d['complete']?'beat':((int)$d['beat']===1?'is beating':'are beating')).' SIM1’s best.':($d['complete']?'Nobody beat SIM1’s best.':'Nobody has beaten SIM1’s best yet.')).'</p><ol class="beatlist">';
+ echo '<section class="panel beatsim1"><h2>'.e($heading).'</h2><p>'.($weekLabel!==''?e($weekLabel).': ':'').'The best Expert bot, '.e($d['best_name']).', scored <strong>'.$d['best'].' points</strong> from '.pcCount($d['matches'],'finished match','finished matches').' (Expert average '.number_format($d['avg'],1).').</p>';
+ if(!$d['humans']){echo '<p>No real players predicted these matches. <a href="/#predict">Be the first to take them on</a>.</p></section>';return;}
+ echo '<p>'.($d['beat']?pcCount($d['beat'],'player').' '.($d['complete']?'beat':((int)$d['beat']===1?'is beating':'are beating')).' the best Expert bot.':($d['complete']?'Nobody beat the best Expert bot.':'Nobody has beaten the best Expert bot yet.')).'</p><ol class="beatlist">';
  $shown=0;$hidden=0;
  foreach($d['humans'] as $h){
   if(empty($h['listed'])){$hidden++;continue;}
   if($shown++>=10)continue;
   $diff=(int)$h['pts']-$d['best'];
-  echo '<li class="'.($diff>0?'beat':'').'"><span>'.e($h['display_name']).'</span><b>'.(int)$h['pts'].'</b><small>'.($diff>0?'+'.$diff.' vs SIM1':($diff===0?'level with SIM1':$diff.' vs SIM1')).'</small></li>';
+  echo '<li class="'.($diff>0?'beat':'').'"><span>'.e($h['display_name']).'</span><b>'.(int)$h['pts'].'</b><small>'.($diff>0?'+'.$diff.' v the best bot':($diff===0?'level with the best bot':$diff.' v the best bot')).'</small></li>';
  }
  echo '</ol>';
  if($hidden)echo '<p class="note">'.pcCount($hidden,'new player is','new players are').' not shown until they appear on the global table.</p>';

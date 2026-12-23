@@ -34,5 +34,5 @@ function sim1PeriodKey(int $year,string $key):string{
 }
 function renderSim1Periods(PDO $db,array $periods):string{
  require_once __DIR__.'/periods.php';[$year,$key]=sim1PickerKey($periods['key']);
- return pc_period_picker_html($db,$year,$key,fn($k)=>'/can-you-beat-sim1?period='.sim1PeriodKey($year,$k),'bot challenge');
+ return pc_period_picker_html($db,$year,$key,fn($k)=>'/can-you-beat-the-bots?period='.sim1PeriodKey($year,$k),'bot challenge');
 }

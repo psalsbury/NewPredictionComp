@@ -1,5 +1,5 @@
 <?php
-declare(strict_types=1); require_once __DIR__.'/inc/config.php';
+declare(strict_types=1); require_once __DIR__.'/inc/bot-name.php'; require_once __DIR__.'/inc/config.php';
 header('Content-Type: image/svg+xml; charset=UTF-8');
 header('Cache-Control: public, max-age=86400');
 $id=max(0,(int)($_GET['id']??0));
@@ -14,7 +14,7 @@ $initials=strtoupper(substr(preg_replace('/[^A-Za-z0-9]/','',$name),0,2));
 $eye=$grade===1?'▰':($grade===5?'–':'●');
 $escaped=htmlspecialchars($name,ENT_QUOTES|ENT_XML1,'UTF-8');
 ?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="t d">
-<title id="t"><?=$escaped?>, SIM<?=$grade?></title><desc id="d">A friendly illustrated football prediction robot</desc>
+<title id="t"><?=$escaped?>, <?=pcBotLabel($grade)?></title><desc id="d">A friendly illustrated football prediction robot</desc>
 <rect width="120" height="120" rx="24" fill="<?=$dark?>"/>
 <circle cx="60" cy="58" r="37" fill="#eef7fa" stroke="<?=$accent?>" stroke-width="5"/>
 <path d="M60 19V9M52 9h16" stroke="<?=$accent?>" stroke-width="5" stroke-linecap="round"/>

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/bot-name.php';
 // Live league table: confirmed points plus what each pick is earning from matches in progress
 // (live_scores, filled every minute by bin/live_scores.py). Display only: real points still come
 // from the confirmed full-time result.
@@ -79,7 +80,7 @@ function pcLiveTableHtml(?array $t, int $leagueId, string $period): string {
     $h .= '<ol class="liverows">';
     $row = function (array $r): string {
         $mv = $r['move'] > 0 ? '<span class="lmove up">↑' . $r['move'] . '</span>' : ($r['move'] < 0 ? '<span class="lmove down">↓' . abs($r['move']) . '</span>' : '<span class="lmove same">–</span>');
-        return '<li class="' . ($r['you'] ? 'you' : '') . '"><b class="lpos">' . $r['rank'] . '</b>' . $mv . '<span class="lname">' . htmlspecialchars($r['name']) . ($r['is_bot'] ? ' <small class="simbadge">SIM' . max(1, min(5, $r['bot_grade'])) . '</small>' : '') . '</span><span class="llive">' . ($r['live'] ? '+' . $r['live'] : '') . '</span><b class="ltotal">' . $r['total'] . '</b></li>';
+        return '<li class="' . ($r['you'] ? 'you' : '') . '"><b class="lpos">' . $r['rank'] . '</b>' . $mv . '<span class="lname">' . htmlspecialchars($r['name']) . ($r['is_bot'] ? ' <small class="simbadge">' . pcBotLabel((int)$r['bot_grade']) . '</small>' : '') . '</span><span class="llive">' . ($r['live'] ? '+' . $r['live'] : '') . '</span><b class="ltotal">' . $r['total'] . '</b></li>';
     };
     foreach ($show as $r) $h .= $row($r);
     if ($me && !$meShown) $h .= '<li class="gap" aria-hidden="true">…</li>' . $row($me);

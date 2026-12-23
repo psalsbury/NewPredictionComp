@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 // JSON API: /?api=<action>. Every branch echoes JSON and exits.
+require_once PC_ROOT.'/inc/bot-name.php';
 if(isset($_GET['api'])){
  header('Content-Type: application/json');$in=json_decode(file_get_contents('php://input'),true)?:[];
  pc_password_api($db,$user,$uid,(string)$_GET['api'],$in);
@@ -64,7 +65,7 @@ if(isset($_GET['api'])){
   }
   $name=(string)$personInfo['display_name'];
   $botInfo=null;
-  if((int)$personInfo['is_bot']===1){$botInfo=['id'=>$playerId,'grade'=>max(1,min(5,(int)$personInfo['bot_grade'])),'title'=>(string)($personInfo['title']??''),'bio'=>(string)($personInfo['bio']??''),'avatar'=>'/bot-avatar.php?id='.$playerId];}
+  if((int)$personInfo['is_bot']===1){$botInfo=['id'=>$playerId,'grade'=>max(1,min(5,(int)$personInfo['bot_grade'])),'title'=>pcBotTitle((string)($personInfo['title']??'')),'bio'=>(string)($personInfo['bio']??''),'avatar'=>'/bot-avatar.php?id='.$playerId];}
   $results=$db->prepare("SELECT f.round,f.kickoff_utc,f.home,f.away,f.home_score actual_home,f.away_score actual_away,p.home_score predicted_home,p.away_score predicted_away,COALESCE(p.points,0) points,p.joker
    FROM predictions p JOIN fixtures f ON f.id=p.fixture_id
    WHERE p.user_id=:user_id AND julianday(f.kickoff_utc)>=julianday(:period_start) AND julianday(f.kickoff_utc)<julianday(:period_end) AND julianday(f.kickoff_utc)<=julianday('now') AND COALESCE(f.status,'') NOT IN ('SIM','PST','CANC','POSTPONED','CANCELLED')".$periodSql."
@@ -133,7 +134,7 @@ if(isset($_GET['api'])){
   if(!pc_csrf_ok($in))pc_auth_error(403,'Please refresh the page and try again.');
   if(empty($user['email'])){http_response_code(401);echo json_encode(['ok'=>false,'error'=>'Please sign in to manage a friends league']);exit;}
   $leagueId=(int)($in['league_id']??0);$grade=(int)($in['grade']??0);
-  if($grade<1||$grade>5){http_response_code(400);echo json_encode(['ok'=>false,'error'=>'Choose a SIM grade from 1 to 5']);exit;}
+  if($grade<1||$grade>5){http_response_code(400);echo json_encode(['ok'=>false,'error'=>'Choose a bot level']);exit;}
   $owner=$db->prepare('SELECT id FROM leagues WHERE id=? AND owner_user_id=?');$owner->execute([$leagueId,$uid]);
   if(!$owner->fetchColumn()){http_response_code(403);echo json_encode(['ok'=>false,'error'=>'Only the league creator can add bots']);exit;}
   $available=$db->prepare("SELECT u.id,u.display_name FROM users u
@@ -141,7 +142,7 @@ if(isset($_GET['api'])){
    AND NOT EXISTS(SELECT 1 FROM league_members lm WHERE lm.league_id=? AND lm.user_id=u.id)
    ORDER BY RANDOM() LIMIT 1");
   $available->execute([$grade,$leagueId]);$bot=$available->fetch(PDO::FETCH_ASSOC);
-  if(!$bot){http_response_code(409);echo json_encode(['ok'=>false,'error'=>'All available SIM'.$grade.' bots are already in this league']);exit;}
+  if(!$bot){http_response_code(409);echo json_encode(['ok'=>false,'error'=>'All '.pcBotLevelWord($grade).' bots are already in this league']);exit;}
   $db->prepare('INSERT INTO league_members(league_id,user_id) VALUES(?,?)')->execute([$leagueId,(int)$bot['id']]);
   echo json_encode(['ok'=>true,'bot'=>['id'=>(int)$bot['id'],'display_name'=>$bot['display_name'],'bot_grade'=>$grade]]);exit;
  }

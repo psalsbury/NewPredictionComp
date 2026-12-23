@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/inc/bot-name.php';
 require_once __DIR__.'/clubs.php';
 function priorResults(PDO $db,string $team,string $before,?string $side=null,int $limit=5):array{
  $names=pcClubAliases($team,$db);$marks=implode(',',array_fill(0,count($names),'?'));
@@ -65,8 +66,8 @@ function weekReviewBlock(PDO $db,array $rows):void{
   $exact=array_sum(array_column($calls,'exact'));echo '<li>'.e(pcCount($exact,'exact score').' predicted across '.pcCount(array_sum(array_column($calls,'n')),'prediction').'.').'</li></ul>';
   $ids=implode(',',array_map(fn($f)=>(int)$f['id'],$done));
   $top=$db->query("SELECT u.display_name,COALESCE(u.is_bot,0) is_bot,COALESCE(u.bot_grade,5) grade,SUM(p.points) pts FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.fixture_id IN ($ids) AND p.points IS NOT NULL GROUP BY u.id HAVING pts>0 ORDER BY pts DESC,u.is_bot,u.id LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
-  if($top){$names=array_map(fn($t)=>$t['display_name'].($t['is_bot']?' (SIM'.max(1,min(5,(int)$t['grade'])).' bot)':'').' '.$t['pts'].' pts',$top);echo '<p>'.e('Top scorers this week: '.implode(', ',$names).'.').'</p>';}
-  echo '<p class="note">Includes predictions from real players and our clearly labelled SIM bots.</p>';
+  if($top){$names=array_map(fn($t)=>$t['display_name'].($t['is_bot']?' ('.pcBotLabel((int)$t['grade']).')':'').' '.$t['pts'].' pts',$top);echo '<p>'.e('Top scorers this week: '.implode(', ',$names).'.').'</p>';}
+  echo '<p class="note">Includes predictions from real players and our clearly labelled bots.</p>';
  }
  echo '</section>';
 }

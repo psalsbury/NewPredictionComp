@@ -21,7 +21,7 @@ function pcWeekCard(PDO $db, int $uid, array $user, int $season, int $week, arra
         $raw = array_sum(array_map(fn($r) => (int)$r['raw'], $scored)); // SIM1 is compared without joker doubles
         $exact = array_values(array_filter($scored, fn($r) => (int)$r['raw'] === 5));
         $correct = count(array_filter($scored, fn($r) => (int)$r['raw'] === 3));
-        // Best SIM1 bot over the same finished matches.
+        // Best Expert bot over the same finished matches.
         $ids = implode(',', array_map(fn($r) => (int)$r['id'], $done));
         $sim1 = (int)$db->query("SELECT COALESCE(MAX(s),0) FROM (SELECT SUM(COALESCE(" . PC_RAW_POINTS_SQL . ",0)) s FROM predictions p JOIN users u ON u.id=p.user_id
             WHERE u.is_bot=1 AND COALESCE(u.bot_grade,5)=1 AND p.fixture_id IN ($ids) GROUP BY p.user_id)")->fetchColumn();

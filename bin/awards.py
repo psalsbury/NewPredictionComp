@@ -17,7 +17,7 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
   top_week, top_month, top_season  Top of the Bots: more points than every bot in a completed gameweek,
                                           month or season (level with the top bot is not enough)
   beat_sim1 … beat_sim5  Beat SIM1 to SIM5: more points than every bot of that level in a completed gameweek
-  sim1_slayer  🤖 SIM1 slayer             beat SIM1's average in 3 completed gameweeks in a row
+  sim1_slayer  🤖 Bot slayer              beat SIM1's average in 3 completed gameweeks in a row
 
 Points for the gameweek/month awards are competition points (predictions.points, joker included);
 the accuracy awards use the raw 5/3/0 rule from bin/scoring.py.
@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 from scoring import points as raw_points, POINTS_EXACT
 
 DB = os.environ.get('PREDICTIONCOMP_DB', '/var/lib/predictioncomp/predictioncomp.sqlite')
+BOT_LEVELS = {1: 'Expert', 2: 'Strong', 3: 'Standard', 4: 'Basic', 5: 'Random'}  # same words as inc/bot-name.php
 UK = ZoneInfo('Europe/London')
 FINAL = ('FT', 'AET', 'PEN')
 
@@ -99,7 +100,7 @@ def compute(c, now):
             best = max((v for u, v in totals.items() if grades.get(u) == level), default=None)
             for uid, v in totals.items():
                 if best is not None and uid in humans and v > best:
-                    awards.append((uid, f'beat_sim{level}', period, f'Beat SIM{level}', f'{name} · {v} pts, best SIM{level} bot {best}', None))
+                    awards.append((uid, f'beat_sim{level}', period, f'Beat the {BOT_LEVELS[level]} bots', f'{name} · {v} pts, best {BOT_LEVELS[level]} bot {best}', None))
 
     # lone wolf: nobody else on the site, bot or human, picked the right score
     for fid, f in fixtures.items():
@@ -156,8 +157,8 @@ def compute(c, now):
             if s is not None and v is not None and v > s:
                 streak[uid] += 1
                 if streak[uid] == 3:
-                    awards.append((uid, 'sim1_slayer', f'gw:{key[0]}-{key[1]}', '🤖 SIM1 slayer',
-                                   f'Beat SIM1 three gameweeks running (to gameweek {key[1]})', None))
+                    awards.append((uid, 'sim1_slayer', f'gw:{key[0]}-{key[1]}', '🤖 Bot slayer',
+                                   f'Beat the Expert bots three gameweeks running (to gameweek {key[1]})', None))
                     streak[uid] = 0
             else:
                 streak[uid] = 0

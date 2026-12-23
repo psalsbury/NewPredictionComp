@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 // Player awards, worked out by bin/awards.py (player_awards table). Display helpers only.
+require_once __DIR__.'/bot-name.php';
 function pcAwardsTable(PDO $db):bool{static $has=null;return $has??=(bool)$db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='player_awards'")->fetchColumn();}
 function pcAwardsFor(PDO $db,int $userId,int $limit=30,bool $all=false):array{
  if($userId<1||!pcAwardsTable($db))return [];
@@ -37,17 +38,17 @@ function pcAwardCatalogue():array{return [
  'top_week'=>['','Gameweek No. 1','Beat every bot in a gameweek','bots','Score more points than every single bot in a gameweek.'],
  'top_month'=>['','Monthly No. 1','Beat every bot in a month','bots','Score more points than every single bot in a calendar month.'],
  'top_season'=>['','Season No. 1','Beat every bot all season','bots','Score more points than every single bot over the whole season.'],
- 'beat_sim5'=>['','Beat SIM5','Easiest','levels','Outscore every SIM5 bot in a gameweek.'],
- 'beat_sim4'=>['','Beat SIM4','Easy','levels','Outscore every SIM4 bot in a gameweek.'],
- 'beat_sim3'=>['','Beat SIM3','Medium','levels','Outscore every SIM3 bot in a gameweek.'],
- 'beat_sim2'=>['','Beat SIM2','Hard','levels','Outscore every SIM2 bot in a gameweek.'],
- 'beat_sim1'=>['','Beat SIM1','Hardest','levels','Outscore every SIM1 bot in a gameweek.'],
+ 'beat_sim5'=>['','Beat the Random bots','Easiest','levels','Outscore every Random bot in a gameweek.'],
+ 'beat_sim4'=>['','Beat the Basic bots','Easy','levels','Outscore every Basic bot in a gameweek.'],
+ 'beat_sim3'=>['','Beat the Standard bots','Medium','levels','Outscore every Standard bot in a gameweek.'],
+ 'beat_sim2'=>['','Beat the Strong bots','Hard','levels','Outscore every Strong bot in a gameweek.'],
+ 'beat_sim1'=>['','Beat the Expert bots','Hardest','levels','Outscore every Expert bot in a gameweek.'],
  'gw_winner'=>['🥇','Gameweek winner','Top player of the week','players','Score the most points of any player in a gameweek.'],
  'hat_trick'=>['🔥','Hat-trick','3 exact scores in a week','players','Get three or more exact scores in one gameweek.'],
  'perfect'=>['💯','Perfect week','Every result right','players','Get every result right in a gameweek (at least 8 matches).'],
  'joker_hit'=>['🃏','Joker jackpot','Exact score on your joker','players','Get the exact score on your joker match.'],
  'lone_wolf'=>['🐺','Lone wolf','Exact score nobody else picked','players','Be the only one on the whole site, bots included, to pick the exact score.'],
- 'sim1_slayer'=>['🤖','SIM1 slayer','Beat SIM1 3 weeks running','players','Beat the average SIM1 bot three gameweeks running.'],
+ 'sim1_slayer'=>['🤖','Bot slayer','Beat the Expert bots 3 weeks running','players','Beat the average Expert bot three gameweeks running.'],
  'month_best'=>['🏆','Player of the month','Top player of the month','players','Score the most points of any real player in a month (at least 5 picks). Bots are not included.'],
  'month_shot'=>['🎯','Exact score of the month','The boldest correct score','players','Call the most unlikely exact score of the month.'],
 ];}
@@ -77,7 +78,7 @@ function pcSimLevelIcon(int $level,int $size=112,bool $beaten=true):string{
  $s.='<g transform="translate(0 '.$up.')"><path d="M60 32l-7-10" stroke="#f5f8fa" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="19" r="4.5" fill="#f4c542"/><rect x="30" y="46" width="8" height="16" rx="4" fill="#0c1520"/><rect x="82" y="46" width="8" height="16" rx="4" fill="#0c1520"/><rect x="36" y="32" width="48" height="44" rx="11" fill="#eef3f7"/>'
   .($beaten?'<path d="M45 44l9 9m0-9l-9 9M66 44l9 9m0-9l-9 9" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/><path d="M50 67q10-8 20 0" fill="none" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/></g>'
   :'<circle cx="50" cy="48" r="5" fill="#0c1520"/><circle cx="70" cy="48" r="5" fill="#0c1520"/><path d="M48 60q12 12 24 0" fill="none" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/></g>');
- if($size>=60)$s.='<path d="M10 80h100l-7 12 7 12H10l7-12z" fill="#0c1520"/><text x="60" y="99" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="20" letter-spacing="1" fill="#fff">SIM'.$level.'</text>';
+ if($size>=60)$s.='<path d="M10 80h100l-7 12 7 12H10l7-12z" fill="#0c1520"/><text x="60" y="99" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="19" letter-spacing=".5" fill="#fff">'.strtoupper(pcBotLevelWord($level)).'</text>';
  return $s.'</svg>';
 }
 // Drawn artwork for the bot awards; '' for awards that use an emoji.
@@ -103,7 +104,7 @@ function pcTopBotsRace(PDO $db,int $uid):array{
   $q->execute([...$args,$uid]);$bot=null;$me=null;$levels=[];
   foreach($q as $r){if((int)$r['bot']){$bot=max($bot??0,(int)$r['pts']);$g=(int)$r['grade'];$levels[$g]=max($levels[$g]??0,(int)$r['pts']);}else $me=(int)$r['pts'];}
   if($bot!==null)$out[$k]=['label'=>$label,'who'=>'top bot','bot'=>$bot,'me'=>$me];
-  if($k==='top_week')foreach($levels as $g=>$pts)$out['beat_sim'.$g]=['label'=>$label,'who'=>'best SIM'.$g,'bot'=>$pts,'me'=>$me];
+  if($k==='top_week')foreach($levels as $g=>$pts)$out['beat_sim'.$g]=['label'=>$label,'who'=>'best '.pcBotLabel((int)$g),'bot'=>$pts,'me'=>$me];
  }
  return $out;
 }

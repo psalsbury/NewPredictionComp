@@ -4,16 +4,16 @@ function playerSection():string {
  $path=rtrim((string)parse_url((string)($_SERVER['REQUEST_URI']??'/'),PHP_URL_PATH),'/');
  if($path===''||$path==='/index.php')return 'predictions';
  if(preg_match('~^/leagues?(/|$)~',$path))return 'leagues';
- if(in_array($path,['/my-results','/awards','/can-you-beat-sim1','/recap','/beat-the-bots'],true))return 'results';
+ if(in_array($path,['/my-results','/awards','/can-you-beat-the-bots','/can-you-beat-sim1','/recap','/beat-the-bots'],true))return 'results';
  if(preg_match('~^/(table|fixtures|results|clubs|prediction-guides|how-it-works)(/|$)~',$path))return 'football';
  return '';
 }
 
 // Switch between your own results and everything about the bots and other players.
 function resultsNavigation(string $current):string {
- if($current==='/beat-the-bots')$current='/can-you-beat-sim1'; // the bot directory sits under Beat the bots
+ if($current==='/beat-the-bots')$current='/can-you-beat-the-bots'; // the bot directory sits under Beat the bots
  $out='<nav class="resultsnav" aria-label="Results and bots">';
- foreach(['/my-results'=>'My results','/awards'=>'Awards','/can-you-beat-sim1'=>'Beat the bots','/recap'=>'Recaps'] as $url=>$label)
+ foreach(['/my-results'=>'My results','/awards'=>'Awards','/can-you-beat-the-bots'=>'Beat the bots','/recap'=>'Recaps'] as $url=>$label)
   $out.='<a href="'.$url.'"'.($url===$current?' aria-current="page"':'').'>'.$label.'</a>';
  return $out.'</nav>';
 }

@@ -2,19 +2,20 @@
 declare(strict_types=1);
 // The five bot levels, and the one rule for beating them: score more than every bot at that level.
 // Same rule and same points (jokers included) as the Beat SIM1–SIM5 awards in bin/awards.py and the league tables.
+require_once __DIR__.'/bot-name.php';
 require_once __DIR__.'/scoring.php';
 require_once __DIR__.'/listing.php';
 require_once __DIR__.'/awards.php';
 function pcBotLevels():array{return [
  1=>['Expert','Studies form, home and away records and pre-match odds. The hardest to beat.'],
- 2=>['Strong','Uses the same information as SIM1, but takes more chances.'],
+ 2=>['Strong','Uses the same information as Expert, but takes more chances.'],
  3=>['Standard','Half homework, half hunch.'],
  4=>['Basic','Mostly guesses, leaning towards the likely winner.'],
  5=>['Random','Ignores form completely and guesses.'],
 ];}
 // The levels as list items; info.php opens each one up to show its bots.
 function pcBotLevelItems():string{
- $h='';foreach(pcBotLevels() as $g=>[$name,$text])$h.='<li><strong>SIM'.$g.' — '.$name.'</strong><br>'.$text.'</li>';return $h;
+ $h='';foreach(pcBotLevels() as $g=>[$name,$text])$h.='<li><strong>'.$name.' bots</strong><br>'.$text.'</li>';return $h;
 }
 // Totals over the finished, scored matches in $rows: the best bot at each level, and every listed player (plus $uid).
 function pcBotLadder(PDO $db,array $rows,int $uid):?array{
@@ -46,7 +47,7 @@ function renderBotLadder(array $d,string $when,bool $ongoing,bool $signedIn):str
   $gap=$who?$who['pts']-$l['pts']:null;$cls=$gap===null?'':($gap>0?'won':($gap===0?'level':'lost'));
   $verdict=$gap===null?$l['pts'].' pts':($gap>0?'✓ '.($ongoing?'Ahead':'Beaten'):($gap===0?'Level':(-$gap).($gap===-1?' pt':' pts').' behind'));
   $best=count($l['names'])===1?$e($l['names'][0]):count($l['names']).' bots tied';
-  $h.='<li class="'.$cls.'">'.pcSimLevelIcon((int)$g,34,$gap!==null&&$gap>0).'<div class="blname"><strong>SIM'.$g.'</strong> '.pcBotLevels()[$g][0].'<small>Best: '.$best.', '.$l['pts'].' pts</small></div><b class="blverdict">'.$verdict.'</b>'
+  $h.='<li class="'.$cls.'">'.pcSimLevelIcon((int)$g,34,$gap!==null&&$gap>0).'<div class="blname"><strong>'.pcBotLabel((int)$g).'s</strong><small>Best: '.$best.', '.$l['pts'].' pts</small></div><b class="blverdict">'.$verdict.'</b>'
    .'<div class="blbar" aria-hidden="true"><span style="width:'.round(100*max(0,$l['pts'])/$max,2).'%"></span>'.($who?'<i style="left:'.round(100*max(0,$who['pts'])/$max,2).'%"></i>':'').'</div></li>';
  }
  $h.='</ol>';
@@ -60,10 +61,10 @@ function renderBotLadderPlayers(array $d,int $uid,bool $ongoing):string{
  $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');$all=$d['players'];if(!$all)return '';
  $rank=0;$last=null;$rows=[];$sim1=0;
  foreach($all as $i=>$p){if($p['pts']!==$last){$rank=$i+1;$last=$p['pts'];}$hard=$p['beat']?min($p['beat']):0;$sim1+=(int)in_array(1,$p['beat'],true);
-  $rows[]=['mine'=>$p['id']===$uid,'html'=>'<tr'.($p['id']===$uid?' class="me"':'').'><td>'.$rank.'</td><td class="l">'.($p['id']===$uid?'You':$e($p['name'])).'</td><td><b>'.$p['pts'].'</b></td><td>'.($hard?'<span class="blbadge">'.pcSimLevelIcon($hard,20).'SIM'.$hard.'</span>':'<span class="blnone">None</span>').'</td></tr>'];}
+  $rows[]=['mine'=>$p['id']===$uid,'html'=>'<tr'.($p['id']===$uid?' class="me"':'').'><td>'.$rank.'</td><td class="l">'.($p['id']===$uid?'You':$e($p['name'])).'</td><td><b>'.$p['pts'].'</b></td><td>'.($hard?'<span class="blbadge">'.pcSimLevelIcon($hard,20).pcBotLevelWord($hard).'</span>':'<span class="blnone">None</span>').'</td></tr>'];}
  $head='<table class="bltable"><thead><tr><th>#</th><th class="l">Player</th><th>Points</th><th>Hardest beaten</th></tr></thead><tbody>';
  $first='';$rest='';foreach($rows as $i=>$r)if($i<10||$r['mine'])$first.=$r['html'];else $rest.=$r['html'];
  $n=count($all);
- return '<section class="panel s1card"><h2>How everyone did</h2><p class="note">'.($sim1?$sim1.' of '.$n.' players '.($ongoing?'are beating':'beat').' SIM1.':'Nobody '.($ongoing?'is beating SIM1 yet.':'beat SIM1 this time.')).'</p>'.$head.$first.'</tbody></table>'
+ return '<section class="panel s1card"><h2>How everyone did</h2><p class="note">'.($sim1?$sim1.' of '.$n.' players '.($ongoing?'are beating':'beat').' the Expert bots.':'Nobody '.($ongoing?'is beating the Expert bots yet.':'beat the Expert bots this time.')).'</p>'.$head.$first.'</tbody></table>'
   .($rest!==''?'<details class="charttable"><summary>Show all '.$n.' players</summary>'.$head.$rest.'</tbody></table></details>':'').'</section>';
 }
