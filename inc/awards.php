@@ -48,7 +48,7 @@ function pcAwardCatalogue():array{return [
  'joker_hit'=>['🃏','Joker jackpot','Exact score on your joker','players','Get the exact score on your joker match.'],
  'lone_wolf'=>['🐺','Lone wolf','Exact score nobody else picked','players','Be the only one on the whole site, bots included, to pick the exact score.'],
  'sim1_slayer'=>['🤖','SIM1 slayer','Beat SIM1 3 weeks running','players','Beat the average SIM1 bot three gameweeks running.'],
- 'month_best'=>['🏆','Player of the month','Top player of the month','players','Score the most points of any player in a month (at least 5 picks).'],
+ 'month_best'=>['🏆','Player of the month','Top player of the month','players','Score the most points of any real player in a month (at least 5 picks). Bots are not included.'],
  'month_shot'=>['🎯','Exact score of the month','The boldest correct score','players','Call the most unlikely exact score of the month.'],
 ];}
 // Top of the Bots artwork: a robot DJ on a record. Black vinyl = gameweek, silver disc = month, gold disc = season.
