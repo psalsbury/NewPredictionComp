@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/bot-name.php';
 // The drawing of each bot. The level sets the colour; the bot (users.id, so a rename changes nothing) sets the small touches.
 // Change BOT_FACE_VERSION with any drawing so phones fetch the new picture.
-const BOT_FACE_VERSION=2;
+const BOT_FACE_VERSION=3;
 function pcBotAvatarUrl(int $id):string{return '/bot-avatar.php?id='.$id.'&v='.BOT_FACE_VERSION;}
 function pcBotInitials(string $name):string{
  $caps=preg_replace('/[^A-Z]/','',$name);return strlen($caps)>1?substr($caps,0,2):strtoupper(substr(preg_replace('/[^A-Za-z0-9]/','',$name),0,2));
@@ -24,7 +24,7 @@ function pcBotFace(int $id,string $name,int $grade):string{
  $faces=[
   // Expert
   1=>[$aerial,$box,$bars,$grin,$line('M27 68q1 14 11 17',$d,3).$dot(39,85.5,4,$d)],                                        // Macca: pundit's microphone
-  21=>[$ball,$ears,$line('M42 58h10',$a,6).$dot(73,57.5,5.5,$a),$smirk,$line('M65 37q9-9 17-1',$d).$line('M41 38h11',$d)],      // MagicBoots: raised eyebrow
+  21=>['',$ears,$round,$smirk,$fill('M34 27q2-22 14-21 6 1 12 4 6-3 12-4 12-1 14 21z',$a).$line('M35 26h50',$d,5).$line('M22 32q38 9 76 0',$a,6)],                       // BookiesFavourite: trilby
   14=>[$line('M52 21L47 9M68 21L73 9',$a,5),$ears,$small,$smile,'<circle cx="73" cy="56.5" r="12" fill="none" stroke="'.$a.'" stroke-width="3.5"/>'.$line('M84 62q5 11 1 21',$a,2.5)], // Nutmeg: monocle
   9=>[$fill('M29 36L30 10L51 23zM91 36L90 10L69 23z',$a),'',$fill('M41 57q6-9 12 0q-6 9-12 0zM67 57q6-9 12 0q-6 9-12 0z',$a).$line('M47 54v6M73 54v6',$d,2.5),$line('M50 82q5 6 10 0q5 6 10 0',$d),$line('M31 76l-14-3M31 82l-14 3M89 76l14-3M89 82l14 3',$a,2.5)], // TheCat
   11=>[$aerial,$ears,'',$smirk,$fill('M33 45h54l-3 15q-2 7-10 7t-11-9h-6q-3 9-11 9t-10-7z',$a).$line('M41 52l5 7M70 52l5 7',$w,3)], // TopBins: sunglasses

@@ -84,7 +84,8 @@ def unique_gameweek(slate, used, uid, mutable, alternatives=None):
     return slate
 
 
-def generate_gameweek_predictions(db, bots, prediction, refresh=False, alternatives=None):
+def generate_gameweek_predictions(db, bots, prediction, refresh=False, alternatives=None, fixed=()):
+    # fixed: bots whose picks are never altered to keep gameweek entries unique.
     now = datetime.now(timezone.utc).isoformat()
     rows = db.execute("""SELECT f.id,COALESCE(f.external_id,f.id),g.season,g.gameweek,
         f.home,f.away,(julianday(f.kickoff_utc)>julianday(?) AND
@@ -114,7 +115,8 @@ def generate_gameweek_predictions(db, bots, prediction, refresh=False, alternati
                      (prediction(grade, uid, f[1], f[4], f[5], supported) if refresh or (uid,f[0]) not in existing else existing[(uid,f[0])])
                      for f in fixtures]
             options = [alternatives(grade,f[1],f[4],f[5],uid) if f[6] else [] for f in fixtures] if alternatives else None
-            slate = unique_gameweek(slate, used, uid, [bool(f[6]) for f in fixtures], options)
+            if uid in fixed: used.add(tuple(slate))
+            else: slate = unique_gameweek(slate, used, uid, [bool(f[6]) for f in fixtures], options)
             for f, score in zip(fixtures, slate):
                 if not f[6]:
                     continue

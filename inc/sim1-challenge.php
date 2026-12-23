@@ -59,7 +59,7 @@ function sim1Personas():array{return [
  9=>['The Form Guide','Only the last six games count, and it predicts the goals that form suggests.'],
  11=>['The Streak Chaser','Hot scorers score more and leaky defences leak more, so it often goes high.'],
  14=>['The Market Reader','Trusts the bookmakers’ prices above everything else.'],
- 21=>['The Home & Away Specialist','Home record at home, away record away; backs a draw in tight games.'],
+ 21=>['The Bookies’ Favourite','Always picks the bookmakers’ favourite score.'],
 ];}
 
 function renderSim1Challenge(PDO $db,array $rows,string $label,bool $ongoing,int $uid=0,bool $signedIn=false,string $key='',int $page=0):string{

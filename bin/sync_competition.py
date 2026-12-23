@@ -207,6 +207,11 @@ def run_sync():
   sync_score_odds(c)
  except Exception as exc:
   print('score_odds_unavailable',type(exc).__name__)
+ try:
+  from bookie_bot import follow_favourites
+  follow_favourites(c)
+ except Exception as exc:
+  print('bookie_picks_unavailable',type(exc).__name__)
  if night_due:
   try:
    from odds_sync import sync_odds

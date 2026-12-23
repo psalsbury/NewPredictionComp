@@ -7,10 +7,14 @@ with higher expected competition points, rather than adding club bias.
 import math
 import random
 from datetime import datetime, timedelta, timezone
+from bookie_bot import favourite_score
 
 VERSION = 'expected-points-v4'
 BETAS = {1: 60.0, 2: 6.0, 3: 2.5, 4: .75, 5: 0.0}
 SCORES = [(h, a) for h in range(6) for a in range(6)]
+# Draw rule (2026-12-18): SIM1 and SIM2 back the likeliest draw whenever the draw's chance is within
+# DRAW_GAP of the likeliest result, so they predict draws at about the real-life rate (~25%).
+DRAW_GAP = 0.15
 
 def when(value):
     date = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
@@ -35,6 +39,16 @@ def utilities(probabilities):
     # Exact earns 5 total, not 5 plus the 3 for the correct result.
     return [3 * outcomes[result(h,a)] + 2 * p for (h,a),p in zip(SCORES,probabilities)]
 
+def draw_rule(probs, values, bump, gap=None):
+    """Lift the most likely draw score to the top of the expected-points values when a draw is close enough
+    to the likeliest result. bump is how far above the current best it is placed."""
+    res = {r: sum(p for (h, a), p in zip(SCORES, probs) if result(h, a) == r) for r in (-1, 0, 1)}
+    if res[0] >= max(res[-1], res[1]) - (DRAW_GAP if gap is None else gap):
+        best = max((p, i) for i, ((h, a), p) in enumerate(zip(SCORES, probs)) if h == a)[1]
+        values = list(values)
+        values[best] = max(values) + bump
+    return values
+
 def selection_weights(grade, values):
     beta = BETAS[int(grade)]
     top = max(values)
@@ -46,14 +60,14 @@ def selection_weights(grade, values):
 PERSONAS = {
     1:  dict(key='long',   name='The Long Game',  blurb='Two seasons of form, slow to change its mind',
              window=730, half_life=365, last_n=None, venue=.35, market=.35, streaks=False, draws=False, style='likeliest'),
-    9:  dict(key='form',   name='The Form Guide', blurb='Only the last six games count',
+    9:  dict(key='form',drawrun=True,   name='The Form Guide', blurb='Only the last six games count',
              window=120, half_life=None, last_n=6, venue=.2, market=.3, streaks=False, draws=False, style='goals', lean=0.0),
-    11: dict(key='streak', name='The Streak Chaser', blurb='Hot scorers score more; leaky defences leak more',
+    11: dict(key='streak',drawrun=True, name='The Streak Chaser', blurb='Hot scorers score more; leaky defences leak more',
              window=365, half_life=90, last_n=None, venue=.35, market=.3, streaks=True, draws=False, style='goals', lean=.15),
     14: dict(key='market', name='The Market Reader', blurb='Trusts the bookmakers’ prices above all',
              window=730, half_life=180, last_n=None, venue=.35, market=1.0, streaks=False, draws=False, style='likeliest'),
-    21: dict(key='venue',  name='The Home & Away Specialist', blurb='Home record at home, away record away; backs draws in tight games',
-             window=540, half_life=240, last_n=None, venue=1.0, market=.3, streaks=False, draws=True, style='likeliest'),
+    21: dict(key='bookie', name='The Bookies’ Favourite', blurb='Always the bookmakers’ favourite score',
+             window=730, half_life=180, last_n=None, venue=.35, market=1.0, streaks=False, draws=False, style='favourite'),
 }
 
 class Strategy:
@@ -93,9 +107,21 @@ class Strategy:
         ax=away_base*(.65*a[0]+.35*av[0])*(.65*h[1]+.35*hv[1])
         return max(.25,min(3.8,hx)),max(.25,min(3.8,ax))
 
-    def forecast(self, external, home, away, kickoff=None):
+    def draw_boost(self, probs, home, away, cutoff):
+        """Teams on a run of draws (drew their last two, or 3 of the last 4) make a draw likelier:
+        the draw share of the score grid is scaled up by 35% per such team, then renormalised."""
+        def on_run(club):
+            rs=sorted((m for m in self.matches if club in (m["home"],m["away"]) and when(m["kickoff"])+timedelta(hours=2)<=cutoff),
+                      key=lambda m:when(m["kickoff"]))[-4:]
+            d=[m["hg"]==m["ag"] for m in rs]
+            return len(d)>=2 and (all(d[-2:]) or (len(d)==4 and sum(d)>=3))
+        factor=1+.35*on_run(home)+.35*on_run(away)
+        if factor==1:return probs
+        return normalise([p*(factor if h==a else 1) for (h,a),p in zip(SCORES,probs)])
+
+    def forecast(self, external, home, away, kickoff=None, drawrun=False):
         cutoff = min(self.now, when(kickoff)) if kickoff else self.now
-        key=(external,home,away,cutoff.isoformat())
+        key=(external,home,away,cutoff.isoformat(),drawrun)
         if key in self.cache:return self.cache[key]
         hx,ax=self.expectations(home,away,cutoff)
         probs=poisson_grid(hx,ax)
@@ -125,7 +151,9 @@ class Strategy:
                     if sum(grid)>0:
                         grid=normalise(grid)
                         probs=normalise([blend*g+(1-blend)*p for g,p in zip(grid,probs)])
+        if drawrun:probs=self.draw_boost(probs,home,away,cutoff)
         values=utilities(probs)
+        if drawrun:values=draw_rule(probs,values,.2,DRAW_GAP+.03)
         self.cache[key]=(probs,values)
         return probs,values
 
@@ -204,7 +232,9 @@ class Strategy:
                     if sum(grid)>0:
                         grid=normalise(grid)
                         probs=normalise([blend*g+(1-blend)*p for g,p in zip(grid,probs)])
+        if cfg.get('drawrun'):probs=self.draw_boost(probs,home,away,cutoff)
         values=utilities(probs)
+        values=draw_rule(probs,values,.01,DRAW_GAP)
         if cfg['draws']:
             res={r:sum(p for (h,a),p in zip(SCORES,probs) if result(h,a)==r) for r in [-1,0,1]}
             if res[0]>=.27 and abs(res[1]-res[-1])<=.10:
@@ -220,6 +250,14 @@ class Strategy:
         (lean > 0 rounds up, so a goal-hungry read predicts more goals)."""
         probs,values=self.persona_forecast(cfg,external,home,away,kickoff)
         cutoff=min(self.now,when(kickoff)) if kickoff else self.now
+        if cfg['style']=='favourite':
+            # Shortest correct-score price. Until those are out (about 5 days before), the likeliest score
+            # from the win/draw/win prices, or from form when there are no prices at all.
+            market=self.score_odds.get(external)
+            if market and when(market['observed_at'])<=cutoff and when(market['fetched_at'])<=cutoff:
+                score=favourite_score(market['prices'])
+                if score:return score
+            return SCORES[max(range(len(SCORES)),key=lambda i:probs[i])]
         hx,ax=self.pcache[(cfg['key'],external,home,away,cutoff.isoformat())][2:]
         best=max(range(len(SCORES)),key=lambda i:values[i])
         want=result(*SCORES[best])
@@ -236,7 +274,7 @@ class Strategy:
 
         # Level 5 never reads club form or prices: plausible, independent random
         # scores, concentrated on normal football scores instead of 0..5 uniform.
-        values=[0.0]*len(SCORES) if grade==5 else self.forecast(external,home,away,kickoff)[1]
+        values=[0.0]*len(SCORES) if grade==5 else self.forecast(external,home,away,kickoff,drawrun=int(grade)==2)[1]
         weights=selection_weights(grade,values)
         rng=random.Random(f'{VERSION}:{uid}:{external}:{grade}')
         return rng.choices(SCORES,weights=weights,k=1)[0]
@@ -246,7 +284,7 @@ class Strategy:
         if cfg:
             values=self.persona_forecast(cfg,external,home,away,kickoff)[1]
             return sorted(zip(SCORES,selection_weights(1,values)),key=lambda p:-p[1])
-        values=[0.0]*len(SCORES) if grade==5 else self.forecast(external,home,away,kickoff)[1]
+        values=[0.0]*len(SCORES) if grade==5 else self.forecast(external,home,away,kickoff,drawrun=int(grade)==2)[1]
         weights=selection_weights(grade,values)
         return sorted(zip(SCORES,weights),key=lambda p:-p[1])
 

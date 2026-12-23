@@ -11,6 +11,7 @@ import sqlite3
 import hashlib
 from bot_strategy import from_database, selection_weights, VERSION, when, SCORES, result, PERSONAS
 from bot_history import load_archive
+from bookie_bot import BOOKIE
 from club_catalog import load_catalog, canonical, season_year
 from gameweeks import refresh_gameweeks, generate_gameweek_predictions
 
@@ -70,7 +71,7 @@ def refresh(db, archive_fetch=True, gameweek_refresh=True):
         return model.predict(grade,uid,external,name(home),name(away),fixtures[external][0])
     def alternatives(grade,external,home,away,uid=None):
         return model.alternatives(grade,external,name(home),name(away),fixtures[external][0],uid)
-    written,weeks=generate_gameweek_predictions(db,bots,pick,refresh=True,alternatives=alternatives)
+    written,weeks=generate_gameweek_predictions(db,bots,pick,refresh=True,alternatives=alternatives,fixed={BOOKIE})
     jokers=assign_bot_jokers(db,model,name)
     totals={g:[] for g in range(1,6)}
     for external,(kick,home,away) in fixtures.items():
