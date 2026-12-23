@@ -6,75 +6,109 @@ require_once __DIR__.'/inc/recap.php';
 require_once __DIR__.'/inc/score-odds.php';
 require_once __DIR__.'/inc/charts.php';
 require_once __DIR__.'/inc/bot-levels.php';
+require_once __DIR__.'/inc/periods.php';
+require_once __DIR__.'/inc/session.php';
+require_once __DIR__.'/clubs.php';
+require_once __DIR__.'/bot-insights.php';
 require_once __DIR__.'/player-nav.php';
+header('Cache-Control: private, no-store'); // shows the signed-in player's own row
 date_default_timezone_set('Europe/London');
 $db=new PDO('sqlite:file:'.pc_db_path().'?mode=ro',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 function re($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function rf(array $r):string{return '<a href="/fixtures/'.(int)$r['id'].'">'.re($r['home'].' '.$r['actual_home'].'–'.$r['actual_away'].' '.$r['away']).'</a>';}
 // How the players got on against the bots: the best of each, then who beat which level (same rule as /can-you-beat-the-bots).
-function recapBots(?array $d,bool $progress,string $pw):string{
+function recapBots(?array $d,bool $progress,string $pw,string $botKey):string{
  if(!$d||!$d['players'])return '';
  $top=$d['players'][0];$lead=array_values(array_filter($d['players'],fn($p)=>$p['pts']===$top['pts']));
  $max=max(array_column($d['levels'],'pts'));$bots=[];$grade=0;foreach($d['levels'] as $g=>$l)if($l['pts']===$max){$grade=$grade?:(int)$g;$bots=array_merge($bots,$l['names']);}
  $beat=[];foreach($d['players'] as $p)if($p['beat'])$beat[min($p['beat'])][]=$p['name'];ksort($beat);
  $won=$top['pts']<=>$max;$names=fn(array $n)=>count($n)>4?count($n).' players':implode(', ',$n);
- $h='<section class="recapcard recapwide"><h2>Players v the bots</h2><p><strong>'.($won>0?($progress?'The best player is ahead of every bot.':'The best player beat every bot.'):($won<0?($progress?'The best bot is ahead of every player.':'The best bot beat every player.'):'The best player and the best bot are level.')).'</strong></p>'
+ $h='<section class="panel s1card"><h2>Players v the bots</h2><p><strong>'.($won>0?($progress?'The best player is ahead of every bot.':'The best player beat every bot.'):($won<0?($progress?'The best bot is ahead of every player.':'The best bot beat every player.'):'The best player and the best bot are level.')).'</strong></p>'
   .pcPlainBars([[$names(array_column($lead,'name')),$top['pts'],$top['pts'].' pts','you'],[count($bots)===1?$bots[0].' ('.pcBotLabel((int)$grade).')':count($bots).' bots tied',$max,$max.' pts','sim']],max(1,$top['pts'],$max))
   .'<div class="chartkey"><span><i class="cs-you"></i>Best player</span><span><i class="cs-sim"></i>Best bot</span></div>';
  if($beat){$h.='<ul class="recaplevels">';foreach($beat as $g=>$who)$h.='<li><span class="blbadge">'.pcSimLevelIcon((int)$g,24).pcBotLabel((int)$g).'s</span> '.($progress?'being beaten by ':'beaten by ').re($names($who)).'</li>';$h.='</ul>';}
  else $h.='<p>'.($progress?'Nobody is beating a bot level yet.':'Nobody beat a bot level this '.$pw.'.').'</p>';
- return $h.'<p class="recapnote">There are five levels of bot: Expert is the hardest, Random just guesses. Beat a level by scoring more than every bot in it. <a href="/can-you-beat-the-bots">Can you beat the bots? →</a></p></section>';
+ return $h.'<p class="recapmore"><a href="/can-you-beat-the-bots?period='.re($botKey).'">See every bot level →</a></p></section>';
 }
-$period=($_GET['period']??'week')==='month'?'month':'week';
-$now=new DateTimeImmutable('now',new DateTimeZone('Europe/London'));$choices=[];
+// The page's three views share the Season | Month | Gameweek picker used on Beat the bots and the league tables.
+$period=in_array($_GET['period']??'',['month','season'],true)?$_GET['period']:'week';
+$tz=new DateTimeZone('Europe/London');$now=new DateTimeImmutable('now',$tz);$missing=function():never{http_response_code(404);exit('Recap not found');};
+$pw=['week'=>'gameweek','month'=>'month','season'=>'season'][$period];$progress=false;$awardKey='';
+$between=function(DateTimeImmutable $a,DateTimeImmutable $b)use($db):array{
+ $q=$db->prepare('SELECT id,status,home_score,away_score,kickoff_utc FROM fixtures WHERE julianday(kickoff_utc)>=julianday(?) AND julianday(kickoff_utc)<julianday(?)');
+ $q->execute([$a->format('c'),$b->format('c')]);return $q->fetchAll(PDO::FETCH_ASSOC);
+};
 if($period==='month'){
- $month=(string)($_GET['month']??$now->format('Y-m'));
- if(!preg_match('/^20[0-9]{2}-(0[1-9]|1[0-2])$/D',$month)||$month>$now->format('Y-m')){http_response_code(404);exit('Recap not found');}
- $start=new DateTimeImmutable($month.'-01',new DateTimeZone('Europe/London'));$end=$start->modify('+1 month');
- $q=$db->prepare("SELECT id,status,home_score,away_score,kickoff_utc FROM fixtures WHERE julianday(kickoff_utc)>=julianday(?) AND julianday(kickoff_utc)<julianday(?)");
- $q->execute([$start->format('c'),$end->format('c')]);$fixtures=$q->fetchAll(PDO::FETCH_ASSOC);
- $label=$start->format('F Y');$progress=$month===$now->format('Y-m');
- $previous='/recap?period=month&amp;month='.$start->modify('-1 month')->format('Y-m');
- $next=$start->modify('+1 month')->format('Y-m')<=$now->format('Y-m')?'/recap?period=month&amp;month='.$start->modify('+1 month')->format('Y-m'):null;
+ $month=$_GET['month']??$now->format('Y-m');
+ if(!is_string($month)||!preg_match('/^20[0-9]{2}-(0[1-9]|1[0-2])$/D',$month)||$month>$now->format('Y-m'))$missing();
+ $start=new DateTimeImmutable($month.'-01',$tz);$fixtures=$between($start,$start->modify('+1 month'));
+ $label=$start->format('F Y');$progress=$month===$now->format('Y-m');$awardKey='month:'.$month;$botKey='month:'.$month;
+ $year=(int)$start->format('Y')-((int)$start->format('n')<7?1:0);$pickerKey=$month;
+}elseif($period==='season'){
+ $year=$_GET['season']??(string)pcSeasonYear();
+ if(!is_string($year)||!preg_match('/^20[0-9]{2}$/D',$year)||(int)$year>pcSeasonYear())$missing();
+ $year=(int)$year;$fixtures=$between(new DateTimeImmutable($year.'-07-01',$tz),new DateTimeImmutable(($year+1).'-07-01',$tz));
+ $label='Season '.$year.'/'.substr((string)($year+1),2);$awardKey='season:'.$year;$botKey='season:'.$year;$pickerKey='season';
 }else{
- $choices=$db->query("SELECT g.season,g.gameweek,MIN(f.kickoff_utc) first_match FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id WHERE EXISTS(SELECT 1 FROM fixture_gameweeks x JOIN fixtures y ON y.id=x.fixture_id WHERE x.season=g.season AND x.gameweek=g.gameweek AND y.status IN ('FT','AET','PEN') AND y.home_score IS NOT NULL AND y.away_score IS NOT NULL AND julianday(y.kickoff_utc)<=julianday('now')) GROUP BY g.season,g.gameweek ORDER BY g.season DESC,g.gameweek DESC")->fetchAll(PDO::FETCH_ASSOC);
- $selected=null;
- foreach($choices as $i=>$c)if(!isset($_GET['week'])||((string)$c['gameweek']===(string)$_GET['week']&&(string)$c['season']===(string)($_GET['season']??$c['season']))){$selected=$c;$index=$i;break;}
- if(!$selected){$fixtures=[];$label='Weekly recap';$progress=false;$previous=$next=null;
-  if(isset($_GET['week'])){http_response_code(404);exit('Recap not found');}
- }else{
-  $q=$db->prepare('SELECT f.id,f.status,f.home_score,f.away_score,f.kickoff_utc FROM fixtures f JOIN fixture_gameweeks g ON g.fixture_id=f.id WHERE g.season=? AND g.gameweek=?');
-  $q->execute([$selected['season'],$selected['gameweek']]);$fixtures=$q->fetchAll(PDO::FETCH_ASSOC);
-  $label='Gameweek '.$selected['gameweek'].' · '.$selected['season'].'/'.substr((string)($selected['season']+1),2);$progress=false;
-  $url=fn($c)=>'/recap?period=week&amp;season='.(int)$c['season'].'&amp;week='.(int)$c['gameweek'];
-  $previous=isset($choices[$index+1])?$url($choices[$index+1]):null;$next=$index>0?$url($choices[$index-1]):null;
+ // Opens on the latest gameweek with a result; the picker can also open one that has only just started.
+ $latest=$db->query("SELECT g.season,g.gameweek FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id WHERE f.status IN ('FT','AET','PEN') AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL AND julianday(f.kickoff_utc)<=julianday('now') ORDER BY g.season DESC,g.gameweek DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC)?:null;
+ $year=(int)($latest['season']??pcSeasonYear());$gw=(int)($latest['gameweek']??0);
+ if(isset($_GET['week'])){
+  if(!is_string($_GET['week'])||!ctype_digit($_GET['week']))$missing();
+  $gw=(int)$_GET['week'];if(isset($_GET['season'])){if(!is_string($_GET['season'])||!preg_match('/^20[0-9]{2}$/D',$_GET['season']))$missing();$year=(int)$_GET['season'];}
+  if(empty(pc_period($db,$year,'gw'.$gw)['started']))$missing();
  }
+ $q=$db->prepare('SELECT f.id,f.status,f.home_score,f.away_score,f.kickoff_utc FROM fixtures f JOIN fixture_gameweeks g ON g.fixture_id=f.id WHERE g.season=? AND g.gameweek=?');
+ $q->execute([$year,$gw]);$fixtures=$q->fetchAll(PDO::FETCH_ASSOC);
+ $label=$gw?'Gameweek '.$gw.' · '.$year.'/'.substr((string)($year+1),2):'Weekly';$awardKey='gw:'.$year.'-'.$gw;$botKey='week:'.$year.':'.$gw;$pickerKey='gw'.$gw;
 }
+$recapHref=fn(string $k):string=>$k==='season'?'/recap?period=season&season='.$year:(str_starts_with($k,'gw')?'/recap?period=week&season='.$year.'&week='.substr($k,2):'/recap?period=month&month='.$k);
 $done=[];$goals=0;
 foreach($fixtures as $f){
- if(in_array($f['status'],['FT','AET','PEN'],true)&&$f['home_score']!==null&&$f['away_score']!==null&&strtotime($f['kickoff_utc'])<=time()){$done[]=(int)$f['id'];$goals+=(int)$f['home_score']+(int)$f['away_score'];}
- elseif(!in_array($f['status'],['PST','CANC','ABD'],true))$progress=true;
+ if(pcIsFinished($f)&&strtotime($f['kickoff_utc'])<=time()){$done[]=(int)$f['id'];$goals+=(int)$f['home_score']+(int)$f['away_score'];}
+ elseif(!pcIsCalledOff($f))$progress=true;
 }
-require_once __DIR__.'/inc/awards.php';$periodAwards=isset($period)&&$period==='month'?pcAwardsForPeriod($db,'month:'.$month,$done):(!empty($selected)?pcAwardsForPeriod($db,'gw:'.$selected['season'].'-'.$selected['gameweek'],$done):[]);
+require_once __DIR__.'/inc/awards.php';$periodAwards=pcAwardsForPeriod($db,$awardKey,$period==='season'?[]:$done); // the season view lists season awards only
 $ladder=pcBotLadder($db,$fixtures,0);$beat=array_column($ladder['players']??[],'beat','id'); // which bot levels each player beat
-$s=recapData($db,$done);$ms=pcMarketStats($db,$done);$seasonCalled=pcMarketStats($db,pcSeasonFixtureIds($db))['called'];
+$s=recapData($db,$done);$ms=pcMarketStats($db,$done);
 $chance=[];foreach($ms['called'] as $c)$chance[(int)$c['fixture']['id']]=pcOneIn($c['prob']); // how likely each exact score was
+$me=!empty($_COOKIE['pc_token'])?(int)(pc_user_from_cookie(new PDO('sqlite:'.pc_db_path(),null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]))['id']??0):0;
+$n=fn(int $x,string $one,string $many=''):string=>$x.' '.($x===1?$one:($many?:$one.'s'));
+// The first ten rows (plus your own), with the rest behind "Show all".
+function recapTable(array $table,array $beat,int $me):string{
+ $head='<table class="bltable"><thead><tr><th>#</th><th class="l">Player</th><th>Points</th><th class="x">Exact</th><th class="m">Results</th><th class="m">Played</th><th>Bots beaten</th></tr></thead><tbody>';$first=$rest='';
+ foreach($table as $i=>$p){$b=$beat[$p['id']]??[];$mine=$p['id']===$me;
+  $row='<tr'.($mine?' class="me"':'').'><td>'.$p['rank'].'</td><td class="l">'.($mine?'You':re($p['name'])).'</td><td><b>'.$p['points'].'</b></td><td class="x">'.$p['exact'].'</td><td class="m">'.$p['correct'].'</td><td class="m">'.$p['picks'].'</td><td>'.($b?'<span class="blbadge">'.pcSimLevelIcon((int)min($b),20).pcBotLevelWord((int)min($b)).'</span>':'<span class="blnone">None</span>').'</td></tr>';
+  if($i<10||$mine)$first.=$row;else $rest.=$row;}
+ return $head.$first.'</tbody></table>'.($rest!==''?'<details class="charttable"><summary>Show all '.count($table).' players</summary>'.$head.$rest.'</tbody></table></details>':'');
+}
+function recapExact(array $e,array $chance,bool $rarest):string{
+ $r=$e['entries'][0];$c=count($e['entries']);
+ return '<li>'.rf($r).($rarest?' <span class="s1badge">Rarest</span>':'').'<br><strong>'.re(implode(', ',array_column($e['entries'],'display_name'))).'</strong> · '.$c.' of '.$e['total'].' got it'.(isset($chance[(int)$r['id']])?' · '.$chance[(int)$r['id']].' chance':'').'</li>';
+}
 ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=re($label)?> recap | PredictionComp</title><meta name="robots" content="noindex,follow"><link rel="icon" href="/favicon.svg"><link rel="preload" href="/assets/fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/player-nav.css?v=12"><link rel="stylesheet" href="/assets/theme.css?v=20261019"><style>
-*{box-sizing:border-box}body{margin:0}main,body>header,footer{max-width:1050px;margin:auto;padding:24px}h1{font-size:clamp(30px,5vw,46px);line-height:1.15}.recapgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.recapcard{min-width:0;border:1px solid var(--line,#304655);border-radius:14px;background:var(--ink-1,#102330);padding:22px}.recapcard h2{font-size:23px;margin:0 0 14px}.recapcard p{line-height:1.65;overflow-wrap:anywhere}.recapstats{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.recapstats div{flex:1;min-width:120px;padding:16px;border:1px solid var(--line,#304655);border-radius:10px}.recapstats b{display:block;font-size:28px}.recapstats span,.recapnote{font-size:14px;color:var(--text-2,#b4c7d2);line-height:1.65}.recapnav{display:flex;flex-wrap:wrap;gap:18px;margin:20px 0}.recapnav a{padding:10px 0}li{line-height:1.7;margin-bottom:10px}.recapwide{grid-column:1/-1;margin-bottom:18px}.recapstar{margin:0 0 18px;padding:22px;border-radius:14px;border:1px solid var(--gold-line,rgba(120,215,207,.45));background:var(--gold-soft,rgba(120,215,207,.12))}.recapstar h2{margin:6px 0;font-size:clamp(26px,4vw,36px)}.recapstar p{margin:0;color:var(--text-2,#b4c7d2)}.recapkicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold,#78d7cf);font-weight:700}.recaptablewrap{overflow-x:auto}.recaptable{width:100%;border-collapse:collapse;font-size:15px}.recaptable th,.recaptable td{padding:9px 8px;text-align:center;border-bottom:1px solid var(--line,#304655);white-space:nowrap}.recaptable th{font-size:13px;color:var(--text-2,#b4c7d2);font-weight:600}.recaptable .l{text-align:left}.recaptable tr.lead td{background:var(--gold-soft,rgba(120,215,207,.12))}.recaptable .up{color:var(--green,#46cf8f)}.recaptable .down{color:var(--red,#f0707e)}.recaplevels{list-style:none;margin:14px 0;padding:0}.recaplevels li{display:flex;align-items:center;gap:12px;margin:0;padding:8px 0;border-top:1px solid var(--line,#304655)}.recaplevels .blbadge{flex:none}.luckcard .divbars .behind,.luckcard .chartkey .cs-sim{background:var(--ch-flat,#71879a)}.honours{padding-left:0;list-style:none}.honours li{padding:10px 0;border-bottom:1px solid var(--line,#304655)}.honours li:last-child{border-bottom:0}.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;margin-right:8px;border-radius:99px;background:var(--gold,#78d7cf);color:var(--gold-ink,#09252a);vertical-align:middle}@media(max-width:650px){.recaptable .m{display:none}.recaptable{font-size:14px}.recaptable th,.recaptable td{padding:8px 5px}}@media(max-width:650px){main,body>header,footer{padding:16px}.recapgrid{grid-template-columns:1fr}.recapcard{padding:18px}}
-</style><link rel="stylesheet" href="/assets/odds.css?v=13"><link rel="stylesheet" href="/assets/charts.css?v=3"><link rel="stylesheet" href="/assets/bot-levels.css?v=2"><link rel="stylesheet" href="/assets/mobile.css?v=1"></head><body><header class="siteheader"><?php siteHeaderNavigation();?></header><main class="resultspage"><?=resultsNavigation('/recap')?><h1><?=re($label)?> recap</h1><nav class="recapnav" aria-label="Recap period"><a href="/recap?period=week">Weekly recap</a><a href="/recap?period=month">Current month</a></nav><p class="recapnote"><?=$progress?'So far. Updates as matches finish.':'All matches finished.'?></p><nav class="recapnav" aria-label="Browse recaps"><?php if($previous):?><a href="<?=$previous?>">← Previous <?=$period==='week'?'gameweek':'month'?></a><?php endif;if($next):?><a href="<?=$next?>">Next <?=$period==='week'?'gameweek':'month'?> →</a><?php endif;?></nav>
-<?php $pw=$period==='week'?'gameweek':'month';$acc=$s['picks']?round(100*$s['correct']/$s['picks']):0;?>
-<div class="recapstats"><?php foreach([[count($done),'finished matches'],[count($s['players']),'real players'],[$s['exact'],'exact scores called'],[$acc.'%','results called right'],[$goals,'goals scored']] as [$value,$caption]):?><div><b><?=re($value)?></b><span><?=re($caption)?></span></div><?php endforeach;?></div>
-<?php if(!$s['picks']):?><section class="recapcard"><h2>The story is still to come</h2><p>No eligible real-player predictions on finished matches in this period yet. Check back after the next results.</p></section><?php else:?>
-<?php if($s['top']):?><section class="recapstar"><span class="recapkicker"><?=$progress?'Leading the '.$pw.' so far':'Player of the '.$pw?></span><h2><?=re(implode(' & ',array_column($s['top'],'name')))?></h2><p><?php if(count($s['top'])===1):$t=$s['top'][0];?><?=$t['points']?> points from <?=$t['picks']?> predictions · <?=$t['exact']?> exact score<?=$t['exact']===1?'':'s'?> · <?=$t['correct']?> correct result<?=$t['correct']===1?'':'s'?><?php else:?>Level on <?=$s['top'][0]['points']?> points<?php endif;?></p></section><?php endif;?>
-<section class="recapcard recapwide"><h2><?=$pw==='gameweek'?'Gameweek':'Monthly'?> table</h2><div class="recaptablewrap"><table class="recaptable"><thead><tr><th>#</th><th class="l">Player</th><th>Pts</th><th>Exact</th><th class="m">Results</th><th class="m">Played</th><th class="m">Pts/match</th><th>Bots beaten</th></tr></thead><tbody><?php foreach($s['table'] as $p):?><tr<?=$p['rank']===1&&$p['points']>0?' class="lead"':''?>><td><?=$p['rank']?></td><td class="l"><?=re($p['name'])?></td><td><b><?=$p['points']?></b></td><td><?=$p['exact']?></td><td class="m"><?=$p['correct']?></td><td class="m"><?=$p['picks']?></td><td class="m"><?=number_format($p['points']/$p['picks'],2)?></td><td><?php $b=$beat[$p['id']]??[];if($b):?><span class="blbadge"><?=pcSimLevelIcon(min($b),20)?><?=pcBotLevelWord((int)min($b))?></span><?php else:?><span class="blnone">None</span><?php endif;?></td></tr><?php endforeach;?></tbody></table></div><p class="recapnote">5 points for an exact score, 3 for the right result, doubled with a joker. “Bots beaten” is the hardest bot level each player outscored: Expert is the hardest, Random the easiest.</p></section>
-<?php if($periodAwards):?><section class="recapcard recapwide"><h2>Awards</h2><ul class="awardlist"><?php foreach($periodAwards as $a)echo pcAwardBadge($a,true);?></ul></section><?php endif;?><section class="recapcard recapwide"><h2>Exact score honours</h2><?php if(!$s['exacts']):?><p>No exact scores yet<?=$progress?' — still time':''?>.</p><?php else:?><p class="recapnote">Every exact score this <?=$pw?>, rarest first.</p><ul class="honours"><?php foreach($s['exacts'] as $i=>$e):$r=$e['entries'][0];?><li><?php if($i===0||abs($e['share']-$s['exacts'][0]['share'])<1e-9):?><span class="badge">Rarest call</span><?php endif;?><strong><?=re(implode(', ',array_column($e['entries'],'display_name')))?></strong> called <?=rf($r)?><br><span class="recapnote"><?=count($e['entries'])===1?'Only 1':count($e['entries'])?> of <?=$e['total']?> player<?=$e['total']===1?'':'s'?> got it<?php if(isset($chance[(int)$r['id']])):?> · the bookmakers made it a <strong><?=$chance[(int)$r['id']]?></strong> chance<?php endif;?></span></li><?php endforeach;?></ul><?php endif;?><?php if($seasonCalled):$c=$seasonCalled[0];?><p class="recapnote"><strong>Season’s boldest:</strong> <?=re($c['name'])?>, <?=re($c['fixture']['home'].' '.$c['fixture']['home_score'].'–'.$c['fixture']['away_score'].' '.$c['fixture']['away'])?>, a <?=pcOneIn($c['prob'])?> chance.</p><?php endif;?></section>
-<?=recapBots($ladder,$progress,$pw)?>
-<div class="recapgrid">
-<section class="recapcard"><h2>Boldest correct call</h2><p class="recapnote">The least expected result that somebody got right.</p><?php if(!$s['best']):?><p>No winning calls with valid pre-match odds yet.</p><?php else:?><ul><?php foreach($s['best'] as $r):?><li><strong><?=re($r['display_name'])?></strong> · odds of <?=number_format($r['price'],2)?><br><?=rf($r)?> · predicted <?=re($r['home_score'].'–'.$r['away_score'])?><?=recapPoints($r)===5?' <span class="badge">Exact</span>':''?></li><?php endforeach;?></ul><?php endif;?></section>
-<section class="recapcard"><h2>Best points per match</h2><?php if(!$s['sharp']):?><p>Needs at least <?=$s['sharpMin']?> finished predictions and some points.</p><?php else:foreach($s['sharp'] as $p):?><p><strong><?=re($p['name'])?> · <?=number_format($p['points']/$p['picks'],2)?> points per match</strong><br><?=$p['points']?> points from <?=$p['picks']?> predictions</p><?php endforeach;endif;?><p class="recapnote">For players with at least <?=$s['sharpMin']?> predictions. Jokers count.</p></section>
-<?php if($s['crowd']['called']):?><section class="recapcard"><h2>Wisdom of the crowd</h2><p>The players’ most popular result was right in <strong><?=$s['crowd']['right']?> of <?=$s['crowd']['called']?></strong> matches.</p></section><?php endif;?>
-<section class="recapcard"><h2>The toughest result to call</h2><?php if(!$s['hard']):?><p>Needs at least three real-player predictions on a match.</p><?php else:$show=array_slice($s['hard'],0,3);foreach($show as $m):?><p><?=rf($m['fixture'])?><br><?php if($m['correct']===0):?>All <strong><?=$m['picks']?></strong> players who predicted it got the result wrong.<?php else:?>Only <strong><?=$m['correct']?> of <?=$m['picks']?></strong> players got the result right.<?php endif;?></p><?php endforeach;if(count($s['hard'])>3):?><p class="recapnote">…and <?=count($s['hard'])-3?> more match<?=count($s['hard'])-3===1?'':'es'?> just as tough.</p><?php endif;endif;?></section>
-<?php if($ms['players']):$lp=array_values($ms['players']);usort($lp,fn($a,$b)=>$b['luck']<=>$a['luck']);?><section class="recapcard recapwide luckcard"><h2>Who got lucky?</h2><p class="recapnote">From the odds, we work out how many points each player’s picks would usually earn. This is how many more, or fewer, they really got.</p><?=pcDivergingBars(array_map(fn($p)=>[$p['name'],$p['luck'],$p['name'].': got '.$p['points'].', picks usually earn '.number_format($p['expected'],1)],$lp))?><div class="chartkey"><span><i class="cs-you"></i>Lucky: more points than usual</span><span><i class="cs-sim"></i>Unlucky: fewer</span></div><p class="recapnote">Jokers are left out.<?php if($ms['matches']<count($done)):?> Based on <?=$ms['matches']?> of <?=count($done)?> matches with odds.<?php endif;?></p></section><?php endif;?>
-
-</div><?php endif;?>
-<p class="recapnote">Real players only, unless a bot is named. New guests appear once they qualify for the global table. Odds are taken before kick-off and may not cover every match.</p><p><a href="/#predict">Make your next predictions →</a></p></main><footer><a href="/about">About</a> · <a href="/how-it-works">How it works</a> · <a href="/privacy">Privacy Policy</a> · <a href="/contact">Contact</a></footer><?php playerNavigation();?></body></html>
+*{box-sizing:border-box}body{margin:0}body>header,footer{max-width:1050px;margin:auto;padding:20px}h2{font-size:23px}p{line-height:1.65}.panel{border:1px solid var(--line-soft,#263949);padding:18px}
+/* Recap only: the top card's numbers, and the wider table */
+.recapkicker{font-size:14px;color:var(--gold,#78d7cf);font-weight:600}
+.recapstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--line,#304655)}.recapstats div{text-align:center}.recapstats dd{margin:0;font:700 26px/1.1 var(--display,system-ui);color:var(--text,#eef5f8)}.recapstats dt{margin-top:4px;font-size:13px;color:var(--text-2,#b4c7d2)}.recapstats div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.recapmore{margin:10px 0 0}.recaplevels{list-style:none;margin:14px 0 0;padding:0}.recaplevels li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line,#304655)}.recaplevels .blbadge{flex:none}
+.luckcard .divbars .behind,.luckcard .chartkey .cs-sim{background:var(--ch-flat,#71879a)}.recapend{font-size:14px;color:var(--text-2,#b4c7d2)}
+main a{text-decoration:none}main a:hover{text-decoration:underline}footer{text-align:center}
+@media(max-width:360px){.bltable .x{display:none}}
+@media(max-width:650px){.bltable .m{display:none}.bltable .l{width:99%}.bltable th:last-child{white-space:normal;line-height:1.2}.panel.s1card{padding:18px 14px}body>header,footer{padding:16px}.recapstats dd{font-size:23px}.recapstats dt{font-size:12px}}
+</style><link rel="stylesheet" href="/assets/odds.css?v=13"><link rel="stylesheet" href="/assets/charts.css?v=3"><link rel="stylesheet" href="/assets/mobile.css?v=2"><link rel="stylesheet" href="/assets/period-picker.css?v=3"><link rel="stylesheet" href="/assets/bot-levels.css?v=2"></head><body><header class="siteheader"><?php siteHeaderNavigation();?></header><main class="resultspage"><?=resultsNavigation('/recap')?><h1>Recaps</h1><p class="s1intro">Who did best, and the calls worth talking about.</p>
+<?=pc_period_picker_html($db,$year,$pickerKey,$recapHref,'recap')?>
+<?php if(!$s['picks']):?><section class="botladder"><h2>Nothing to show yet</h2><p>The recap appears here once matches have finished.</p></section><?php else:?>
+<section class="botladder" aria-label="<?=re($label)?>"><p class="recapkicker"><?=$progress?'Leading the '.$pw.' so far':'Player of the '.$pw?></p><?php if($s['top']):$t=$s['top'][0];?><h2><?=re(implode(' & ',array_column($s['top'],'name')))?></h2><p><?=$n($t['points'],'point')?><?=count($s['top'])===1?' · '.$n($t['exact'],'exact score').' · '.$n($t['correct'],'correct result'):' each'?></p><?php else:?><h2>Nobody has scored<?=$progress?' yet':''?></h2><?php endif;?>
+<dl class="recapstats"><?php foreach([[count($done),count($done)===1?'Match':'Matches'],[$goals,'Goals'],[$s['exact'],'Exact scores'],[round(100*$s['correct']/$s['picks']).'%','Results right']] as [$value,$caption]):?><div><dt><?=re($caption)?></dt><dd><?=re($value)?></dd></div><?php endforeach;?></dl></section>
+<section class="panel s1card"><h2>How everyone did</h2><p class="note">“Bots beaten” is the hardest level each player outscored.</p><?=recapTable($s['table'],$beat,$me)?></section>
+<?php if($periodAwards):?><section class="panel s1card"><h2>Awards won</h2><ul class="awardlist"><?php foreach($periodAwards as $a)echo pcAwardBadge($a,true);?></ul></section><?php endif;?>
+<?=recapBots($ladder,$progress,$pw,$botKey)?>
+<section class="panel s1card"><h2>Exact scores</h2><?php if(!$s['exacts']):?><p>None<?=$progress?' yet':' this '.$pw?>.</p><?php else:$rows=[];foreach($s['exacts'] as $x)$rows[]=recapExact($x,$chance,abs($x['share']-$s['exacts'][0]['share'])<1e-9);?><ul class="s1list"><?=implode('',array_slice($rows,0,5))?></ul><?php if(count($rows)>5):?><details class="charttable"><summary>Show all <?=count($rows)?> matches</summary><ul class="s1list"><?=implode('',array_slice($rows,5))?></ul></details><?php endif;endif;?></section>
+<div class="s1grid"><section class="panel s1card"><h2>Boldest correct call</h2><?php if(!$s['best']):?><p>None yet.</p><?php else:?><ul class="s1list"><?php foreach(array_slice($s['best'],0,4) as $r):?><li><?=rf($r)?><br><strong><?=re($r['display_name'])?></strong> said <?=re($r['home_score'].'–'.$r['away_score'])?><?=recapPoints($r)===5?' <span class="s1badge">Exact</span>':''?> · odds of <?=number_format($r['price'],2)?></li><?php endforeach;?></ul><?php endif;?></section>
+<section class="panel s1card"><h2>Hardest to call</h2><?php if(!$s['hard']):?><p>Not enough predictions yet.</p><?php else:?><ul class="s1list"><?php foreach(array_slice($s['hard'],0,3) as $m):?><li><?=rf($m['fixture'])?><br><?=$m['correct']===0?'None of '.$m['picks'].' players':$m['correct'].' of '.$m['picks'].' players'?> got the result right</li><?php endforeach;?></ul><?php if(count($s['hard'])>3):?><p class="note">And <?=count($s['hard'])-3?> more.</p><?php endif;endif;?></section></div>
+<details class="s1more"><summary>More recap stats</summary><div class="s1grid"><section class="panel s1card"><h2>Best points per match</h2><?php if(!$s['sharp']):?><p>Nobody has made <?=$s['sharpMin']?> predictions yet.</p><?php else:?><ul class="s1list"><?php foreach($s['sharp'] as $p):?><li><strong><?=re($p['name'])?></strong> · <?=number_format($p['points']/$p['picks'],2)?><br><?=$p['points']?> points from <?=$p['picks']?> matches</li><?php endforeach;?></ul><?php endif;?><p class="note">At least <?=$s['sharpMin']?> predictions needed.</p></section>
+<?php if($s['crowd']['called']):?><section class="panel s1card"><h2>Wisdom of the crowd</h2><p>The most popular result was right in <strong><?=$s['crowd']['right']?> of <?=$s['crowd']['called']?></strong> matches.</p></section><?php endif;?>
+<?php if($ms['players']):$lp=array_values($ms['players']);usort($lp,fn($a,$b)=>$b['luck']<=>$a['luck']);?><section class="panel s1card s1wide luckcard"><h2>Who got lucky?</h2><p class="note">Points won against what the odds say each player’s picks usually earn. Jokers are left out.</p><?=pcDivergingBars(array_map(fn($p)=>[$p['name'],$p['luck'],$p['name'].': got '.$p['points'].', picks usually earn '.number_format($p['expected'],1)],$lp))?><div class="chartkey"><span><i class="cs-you"></i>Lucky</span><span><i class="cs-sim"></i>Unlucky</span></div></section><?php endif;?></div></details>
+<?php endif;?>
+<p class="recapend">Real players only, unless a bot is named.</p></main><footer><a href="/about">About</a> · <a href="/how-it-works">How it works</a> · <a href="/privacy">Privacy Policy</a> · <a href="/contact">Contact</a></footer><?php playerNavigation();?></body></html>

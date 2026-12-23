@@ -40,7 +40,6 @@ if($view==='leagues'&&($selectedLeagueId||isset($_GET['global']))){
 $html=str_replace('</head>',$css.'</head>',$html);
 if($view==='results'&&$uid>0){
  require_once __DIR__.'/inc/results-odds.php';require_once __DIR__.'/inc/awards.php';
- $html=preg_replace('/(<div class="historylist" id="matchesPanel"[^>]*>)/','$1'.str_replace(['\\','$'],['\\\\','\\$'],pcAwardsHtml(pcAwardsFor($db,$uid),'Your awards','None yet.')),$html,1);
  $oddsTab='<button type="button" id="oddsTab" role="tab" aria-controls="oddsPanel" aria-selected="false" tabindex="-1" onclick="showResultsTab(\'odds\')">£1 a match</button>';
  $html=preg_replace_callback('/(<button\b[^>]*id="performanceTab"[^>]*>.*?<\/button>)/s',fn($m)=>$m[1].$oddsTab,$html,1);
  // One period (Season / Month / Gameweek) for all three tabs; $resultsPeriod comes from inc/home-data.php.
