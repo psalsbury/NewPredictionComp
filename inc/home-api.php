@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/bot-face.php';
 // JSON API: /?api=<action>. Every branch echoes JSON and exits.
 require_once PC_ROOT.'/inc/bot-name.php';
 if(isset($_GET['api'])){
@@ -65,7 +66,7 @@ if(isset($_GET['api'])){
   }
   $name=(string)$personInfo['display_name'];
   $botInfo=null;
-  if((int)$personInfo['is_bot']===1){$botInfo=['id'=>$playerId,'grade'=>max(1,min(5,(int)$personInfo['bot_grade'])),'title'=>pcBotTitle((string)($personInfo['title']??'')),'bio'=>(string)($personInfo['bio']??''),'avatar'=>'/bot-avatar.php?id='.$playerId];}
+  if((int)$personInfo['is_bot']===1){$botInfo=['id'=>$playerId,'grade'=>max(1,min(5,(int)$personInfo['bot_grade'])),'title'=>pcBotTitle((string)($personInfo['title']??'')),'bio'=>(string)($personInfo['bio']??''),'avatar'=>pcBotAvatarUrl($playerId)];}
   $results=$db->prepare("SELECT f.round,f.kickoff_utc,f.home,f.away,f.home_score actual_home,f.away_score actual_away,p.home_score predicted_home,p.away_score predicted_away,COALESCE(p.points,0) points,p.joker
    FROM predictions p JOIN fixtures f ON f.id=p.fixture_id
    WHERE p.user_id=:user_id AND julianday(f.kickoff_utc)>=julianday(:period_start) AND julianday(f.kickoff_utc)<julianday(:period_end) AND julianday(f.kickoff_utc)<=julianday('now') AND COALESCE(f.status,'') NOT IN ('SIM','PST','CANC','POSTPONED','CANCELLED')".$periodSql."
