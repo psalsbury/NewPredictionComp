@@ -30,7 +30,12 @@ RewriteRule ^fixtures/?$ public.php?kind=fixtures [L,QSA]
 RewriteRule ^results/?$ public.php?kind=results [L,QSA]
 RewriteRule ^fixtures/([0-9]+)/?$ public.php?kind=match&id=$1 [L,QSA]
 RewriteRule ^league/([A-Za-z0-9]{4,16})/?$ public.php?kind=league&code=$1 [L,QSA]
-RewriteRule ^(about|privacy|contact|how-it-works|install|beat-the-bots)/?$ info.php?page=$1 [L,QSA]
+# Meet the bots was replaced by one screen per level (2026-12-23).
+RewriteCond %{QUERY_STRING} ^level=(expert|strong|standard|basic|random)$
+RewriteRule ^beat-the-bots/?$ /bots/%1? [R=301,L]
+RewriteRule ^beat-the-bots/?$ /can-you-beat-the-bots? [R=301,L]
+RewriteRule ^bots/(expert|strong|standard|basic|random)/?$ bots.php?level=$1 [L]
+RewriteRule ^(about|privacy|contact|how-it-works|install)/?$ info.php?page=$1 [L,QSA]
 
 DirectoryIndex index.php
 Options -Indexes

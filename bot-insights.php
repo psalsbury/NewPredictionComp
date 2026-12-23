@@ -70,7 +70,7 @@ function botConsensusBlock(PDO $db,array $match):void{
  }elseif(!$locked){
   echo '<a class="cta" href="/?fixture='.(int)$match['id'].'#predict">Think you know better? Predict it</a>';
  }
- echo '<p class="note">Expert bots are the hardest to beat; Random bots just guess. <a href="/beat-the-bots">Meet the bots</a>.</p></section>';
+ echo '<p class="note">Expert bots are the hardest to beat; Random bots just guess. <a href="/can-you-beat-the-bots">Beat the bots</a>.</p></section>';
 }
 
 /** Club page: what the bots and the odds say about the club's next match, then how players did on its last one. Real players' picks stay private until kick-off. */

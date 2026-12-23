@@ -13,9 +13,9 @@ function pcBotLevels():array{return [
  4=>['Basic','Mostly guesses, leaning towards the likely winner.'],
  5=>['Random','Ignores form completely and guesses.'],
 ];}
-// The levels as list items; info.php opens each one up to show its bots.
+// The levels as list items for How it works; each opens its bots (/bots/LEVEL).
 function pcBotLevelItems():string{
- $h='';foreach(pcBotLevels() as $g=>[$name,$text])$h.='<li><strong>'.$name.' bots</strong><br>'.$text.'</li>';return $h;
+ $h='';foreach(pcBotLevels() as $g=>[$name,$text])$h.='<li><a href="/bots/'.strtolower($name).'"><strong>'.$name.' bots ›</strong></a><br>'.$text.'</li>';return $h;
 }
 // Totals over the finished, scored matches in $rows: the best bot at each level, and every listed player (plus $uid).
 function pcBotLadderIds(array $rows):array{
@@ -59,7 +59,7 @@ function renderBotLadder(array $d,string $when,bool $ongoing,bool $signedIn):str
   $gap=$who?$who['pts']-$l['pts']:null;$cls=$gap===null?'':($gap>0?'won':($gap===0?'level':'lost'));
   $verdict=$gap===null?$l['pts'].' pts':($gap>0?'✓ '.($ongoing?'Ahead':'Beaten'):($gap===0?'Level':(-$gap).($gap===-1?' pt':' pts').' behind'));
   $best=count($l['names'])===1?$e($l['names'][0]):count($l['names']).' bots tied';
-  $h.='<li class="'.$cls.'">'.pcSimLevelIcon((int)$g,34,$gap!==null&&$gap>0).'<div class="blname"><a class="bllink" href="/beat-the-bots?level='.strtolower(pcBotLevels()[(int)$g][0]).'#'.strtolower(pcBotLevels()[(int)$g][0]).'" aria-label="Meet the '.pcBotLabel((int)$g).'s">'.pcBotLabel((int)$g).'s <span aria-hidden="true">›</span></a><small>Best: '.$best.', '.$l['pts'].' pts</small></div><b class="blverdict">'.$verdict.'</b>'
+  $h.='<li class="'.$cls.'">'.pcSimLevelIcon((int)$g,34,$gap!==null&&$gap>0).'<div class="blname"><a class="bllink" href="/bots/'.strtolower(pcBotLevels()[(int)$g][0]).'" aria-label="Meet the '.pcBotLabel((int)$g).'s">'.pcBotLabel((int)$g).'s <span aria-hidden="true">›</span></a><small>Best: '.$best.', '.$l['pts'].' pts</small></div><b class="blverdict">'.$verdict.'</b>'
    .'<div class="blbar" aria-hidden="true"><span style="width:'.round(100*max(0,$l['pts'])/$max,2).'%"></span>'.($who?'<i style="left:'.round(100*max(0,$who['pts'])/$max,2).'%"></i>':'').'</div></li>';
  }
  $h.='</ol><p class="bltap">Tap a level to meet its bots.</p>';

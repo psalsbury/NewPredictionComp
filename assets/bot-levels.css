@@ -31,3 +31,11 @@
 .blrows li{position:relative}.blname .bllink{color:var(--text,#eef5f8);font-weight:700;text-decoration:none}.blname .bllink span{color:var(--gold,#78d7cf);font-size:20px;line-height:1;margin-left:2px}.bllink::after{content:"";position:absolute;inset:0;border-radius:8px}
 .blrows li:hover .bllink{text-decoration:underline;text-underline-offset:3px}.bllink:focus-visible{outline:0}.bllink:focus-visible::after{outline:2px solid var(--gold,#78d7cf);outline-offset:2px}
 .botladder .bltap{margin:0 0 10px;font-size:14px;color:var(--text-2,#b4c7d2)}
+/* /bots/LEVEL: the bots at one level and their personalities */
+.botspage h1{display:flex;align-items:center;gap:10px}.botspage .botsintro{margin:0 0 18px;font-size:16px;line-height:1.6;color:var(--text-2,#b4c7d2)}
+.botcards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.botcards li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;margin:0;padding:16px;border:1px solid var(--line,#304655);border-radius:14px;background:var(--ink-1,#142230)}
+.botcards img{border-radius:14px}.botspage .botcards h2{margin:0 0 4px;font-size:22px;line-height:1.2;overflow-wrap:anywhere}.botcards p{margin:0;font-size:15px;line-height:1.55;color:var(--text-2,#b4c7d2)}
+.botsback{margin:20px 0 0}.botsback a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold,#78d7cf);text-decoration:none}
+@media(max-width:720px){.botcards{grid-template-columns:minmax(0,1fr);gap:10px}}
+body:has(>.botspage){margin:0}.botspage~footer{max-width:none;margin:30px 0 0;padding:20px 14px;text-align:center}.botspage .botcards h2{text-transform:none}
