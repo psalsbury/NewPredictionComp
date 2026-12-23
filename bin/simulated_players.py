@@ -54,7 +54,7 @@ def assign_bot_jokers(db, model, name):
                 db.execute('UPDATE predictions SET joker=? WHERE user_id=? AND fixture_id=?',(want,uid,r[4]));changed+=1
     return changed
 
-def refresh(db, archive_fetch=True, gameweek_refresh=True):
+def refresh(db, archive_fetch=True, gameweek_refresh=True, dry_run=False):
     catalog=load_catalog(db)
     name=lambda value:canonical(value,catalog)
     archive=load_archive(season_year(),name,fetch=archive_fetch)
@@ -62,6 +62,7 @@ def refresh(db, archive_fetch=True, gameweek_refresh=True):
         try:refresh_gameweeks(db,season_year())
         except (OSError,ValueError,RuntimeError,KeyError) as exc:
             print('bot_gameweeks_existing_membership_retained',type(exc).__name__)
+        if not dry_run:db.commit()  # don't hold the write lock while the picks are worked out
     model=from_database(db,name,archive)
     bots=db.execute('SELECT id,supported_club,bot_grade FROM users WHERE is_bot=1 ORDER BY bot_grade,id').fetchall()
     if not bots or any(g not in range(1,6) for uid,supported,g in bots):
@@ -94,7 +95,7 @@ def main():
     args=parser.parse_args()
     with sqlite3.connect(DB,timeout=30) as db:
         try:
-            summary=refresh(db,not args.no_archive_fetch,not args.no_gameweek_refresh)
+            summary=refresh(db,not args.no_archive_fetch,not args.no_gameweek_refresh,args.dry_run)
             if args.dry_run:db.rollback()
             else:db.commit()
             print('simulated_players',json.dumps(summary,sort_keys=True),'dry_run',args.dry_run)

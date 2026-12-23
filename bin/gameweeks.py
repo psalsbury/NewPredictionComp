@@ -95,8 +95,8 @@ def generate_gameweek_predictions(db, bots, prediction, refresh=False, alternati
     groups = {}
     for row in rows:
         groups.setdefault((row[2], row[3]), []).append(row)
-    written = 0
     unique = {}
+    picks = []  # worked out first, written together at the end, so players' saves never wait behind the slow part
     for key, fixtures in groups.items():
         if not any(f[6] for f in fixtures):
             continue
@@ -120,16 +120,16 @@ def generate_gameweek_predictions(db, bots, prediction, refresh=False, alternati
             for f, score in zip(fixtures, slate):
                 if not f[6]:
                     continue
-                before=db.total_changes
-                db.execute("""INSERT INTO predictions(user_id,fixture_id,home_score,away_score,saved_at)
+                if existing.get((uid, f[0])) != tuple(score): picks.append((uid, f[0], *score))
+        unique[key] = len(used)
+    before = db.total_changes
+    db.executemany("""INSERT INTO predictions(user_id,fixture_id,home_score,away_score,saved_at)
                     VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id,fixture_id) DO UPDATE SET
                     home_score=excluded.home_score,away_score=excluded.away_score,saved_at=CURRENT_TIMESTAMP
                     WHERE EXISTS(SELECT 1 FROM fixtures WHERE id=excluded.fixture_id
                     AND julianday(kickoff_utc)>julianday('now') AND
                     COALESCE(status,'NS') NOT IN ('FT','AET','PEN','PST','CANC','ABD','AWD','WO','SUSP'))
-                    AND (predictions.home_score<>excluded.home_score OR predictions.away_score<>excluded.away_score)""",
-                    (uid, f[0], *score))
-                written += db.total_changes-before
-        unique[key] = len(used)
+                    AND (predictions.home_score<>excluded.home_score OR predictions.away_score<>excluded.away_score)""", picks)
+    written = db.total_changes-before
     return written, unique
 
