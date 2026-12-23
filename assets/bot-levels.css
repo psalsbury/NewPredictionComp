@@ -27,3 +27,7 @@
 .s1squad{margin:0;padding-left:20px}.s1squad li{padding:6px 0}.s1squad li span{display:inline-block;min-width:110px}.s1squad li b{margin-right:10px}.s1squad small{color:var(--text-2,#b4c7d2)}.s1style{font-size:14px;color:var(--text-2,#b4c7d2);margin-top:2px}.s1style strong{color:var(--gold,#78d7cf)}
 @media(max-width:720px){.s1grid{grid-template-columns:minmax(0,1fr)}.botladder{padding:18px 16px}.bltable th,.bltable td{padding:9px 5px}}
 .botladder .blmissed{margin-top:12px;font-size:15px;color:var(--text-2,#b4c7d2)}
+/* The whole row opens the bots at that level */
+.blrows li{position:relative}.blname .bllink{color:var(--text,#eef5f8);font-weight:700;text-decoration:none}.blname .bllink span{color:var(--gold,#78d7cf);font-size:20px;line-height:1;margin-left:2px}.bllink::after{content:"";position:absolute;inset:0;border-radius:8px}
+.blrows li:hover .bllink{text-decoration:underline;text-underline-offset:3px}.bllink:focus-visible{outline:0}.bllink:focus-visible::after{outline:2px solid var(--gold,#78d7cf);outline-offset:2px}
+.botladder .bltap{margin:0 0 10px;font-size:14px;color:var(--text-2,#b4c7d2)}

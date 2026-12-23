@@ -59,10 +59,10 @@ function renderBotLadder(array $d,string $when,bool $ongoing,bool $signedIn):str
   $gap=$who?$who['pts']-$l['pts']:null;$cls=$gap===null?'':($gap>0?'won':($gap===0?'level':'lost'));
   $verdict=$gap===null?$l['pts'].' pts':($gap>0?'✓ '.($ongoing?'Ahead':'Beaten'):($gap===0?'Level':(-$gap).($gap===-1?' pt':' pts').' behind'));
   $best=count($l['names'])===1?$e($l['names'][0]):count($l['names']).' bots tied';
-  $h.='<li class="'.$cls.'">'.pcSimLevelIcon((int)$g,34,$gap!==null&&$gap>0).'<div class="blname"><strong>'.pcBotLabel((int)$g).'s</strong><small>Best: '.$best.', '.$l['pts'].' pts</small></div><b class="blverdict">'.$verdict.'</b>'
+  $h.='<li class="'.$cls.'">'.pcSimLevelIcon((int)$g,34,$gap!==null&&$gap>0).'<div class="blname"><a class="bllink" href="/beat-the-bots?level='.strtolower(pcBotLevels()[(int)$g][0]).'#'.strtolower(pcBotLevels()[(int)$g][0]).'" aria-label="Meet the '.pcBotLabel((int)$g).'s">'.pcBotLabel((int)$g).'s <span aria-hidden="true">›</span></a><small>Best: '.$best.', '.$l['pts'].' pts</small></div><b class="blverdict">'.$verdict.'</b>'
    .'<div class="blbar" aria-hidden="true"><span style="width:'.round(100*max(0,$l['pts'])/$max,2).'%"></span>'.($who?'<i style="left:'.round(100*max(0,$who['pts'])/$max,2).'%"></i>':'').'</div></li>';
  }
- $h.='</ol>';
+ $h.='</ol><p class="bltap">Tap a level to meet its bots.</p>';
  if($who)$h.='<p class="blkey"><span><i class="blbot"></i>Best bot at that level</span><span><i class="blme"></i>'.($you?'Your score':$name).'</span></p>';
  if($you&&$me['picks']<$d['matches'])$h.='<p class="blmissed">You predicted '.$me['picks'].' of the '.$d['matches'].' matches. The bots predicted them all.</p>';
  if(!$you)$h.='<a class="cta" href="/#predict">'.($signedIn?'Make your predictions':'Take on the bots').'</a>';
