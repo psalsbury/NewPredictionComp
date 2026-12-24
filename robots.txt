@@ -4,4 +4,20 @@ Disallow: /*?api=
 Disallow: /*?auth=
 Disallow: /*?login_token=
 
+# Search engines: skip repeat views of the same tables and match lists, so they read the real pages instead.
+User-agent: Googlebot
+User-agent: Bingbot
+Allow: /
+Disallow: /*?api=
+Disallow: /*?auth=
+Disallow: /*?login_token=
+Disallow: /*?table=
+Disallow: /*&table=
+Disallow: /*?fixture=
+Disallow: /*?matchweek=
+Disallow: /*?global=
+Disallow: /*&page=
+Disallow: /*&players=
+Disallow: /*?players=
+
 Sitemap: https://predictioncomp.com/sitemap.xml
