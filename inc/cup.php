@@ -23,15 +23,15 @@ function pcCupTies(PDO $db,int $season,int $round,int $uid):array{
 }
 /** Everyone's picks for ties that have kicked off, keyed by fixture. Picks stay private until then. */
 function pcCupPicks(PDO $db,int $season,int $round,int $uid):array{
- $q=$db->prepare("SELECT p.fixture_id,p.home_score h,p.away_score a,p.points,u.display_name name,u.id=? me FROM cup_predictions p JOIN cup_fixtures f ON f.id=p.fixture_id JOIN users u ON u.id=p.user_id
-  WHERE f.season=? AND f.round=? AND f.status<>'PST' AND julianday(f.kickoff_utc)<=julianday('now') AND (u.id=? OR ".pc_listed_sql().") ORDER BY me DESC,p.points DESC,u.display_name");
+ $q=$db->prepare("SELECT p.fixture_id,p.home_score h,p.away_score a,p.points,u.display_name name,CAST(COALESCE(u.is_bot,0) AS INTEGER) bot,CAST(COALESCE(u.bot_grade,5) AS INTEGER) grade,u.id=? me FROM cup_predictions p JOIN cup_fixtures f ON f.id=p.fixture_id JOIN users u ON u.id=p.user_id
+  WHERE f.season=? AND f.round=? AND f.status<>'PST' AND julianday(f.kickoff_utc)<=julianday('now') AND (u.id=? OR ".pc_listed_sql().") ORDER BY me DESC,bot,p.points DESC,u.display_name");
  $q->execute([$uid,$season,$round,$uid]);$out=[];foreach($q as $r)$out[(int)$r['fixture_id']][]=$r;return $out;
 }
 /** Cup table for everyone, or one league ($league>0). */
 function pcCupTable(PDO $db,int $season,int $uid,int $league=0):array{
- $q=$db->prepare("SELECT u.id,u.display_name,u.supported_club,COALESCE(SUM(p.points),0) pts,SUM(COALESCE(p.points,0)=".PC_POINTS_EXACT.") exact,COUNT(p.points) played FROM cup_predictions p
+ $q=$db->prepare("SELECT u.id,u.display_name,u.supported_club,CAST(COALESCE(u.is_bot,0) AS INTEGER) bot,CAST(COALESCE(u.bot_grade,5) AS INTEGER) grade,COALESCE(SUM(p.points),0) pts,SUM(COALESCE(p.points,0)=".PC_POINTS_EXACT.") exact,COUNT(p.points) played FROM cup_predictions p
   JOIN cup_fixtures f ON f.id=p.fixture_id JOIN users u ON u.id=p.user_id WHERE f.season=? AND (u.id=? OR ".($league>0?'EXISTS(SELECT 1 FROM league_members m WHERE m.league_id='.$league.' AND m.user_id=u.id)':pc_listed_sql()).")
-  GROUP BY u.id ORDER BY pts DESC,exact DESC,u.display_name");
+  GROUP BY u.id ORDER BY pts DESC,exact DESC,bot,u.display_name");
  $q->execute([$season,$uid]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);$prev=null;$rank=0;
  foreach($rows as $i=>&$r){$k=$r['pts'].'|'.$r['exact'];if($k!==$prev)$rank=$i+1;$r['rank']=$rank;$prev=$k;}return $rows;
 }

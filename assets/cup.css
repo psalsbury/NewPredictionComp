@@ -37,3 +37,7 @@ body>footer{max-width:1100px;margin:auto;padding:30px 24px}
 @media(max-width:640px){.cuppage{padding:18px 14px}body>footer{padding:16px}.cuppage h1{font-size:32px}.cuplist{grid-template-columns:minmax(0,1fr)}}
 .cuptie:not([data-stored]) output{color:var(--text-3)}
 .cupjump{display:none}@media(max-width:900px){.cupjump{display:flex!important;margin-left:auto}}
+.simbadge{display:inline-block;margin-left:4px;padding:0 7px;border:1px solid var(--line);border-radius:99px;color:var(--text-2);font:600 12px/18px var(--font);white-space:nowrap;vertical-align:1px}
+.cuplist{align-items:start}
+.cuprounds .cupjump{display:none}
+#cuptable .simbadge{display:table;margin:3px 0 0}

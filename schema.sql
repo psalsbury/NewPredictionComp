@@ -73,3 +73,4 @@ CREATE INDEX IF NOT EXISTS cup_fixtures_round ON cup_fixtures(season,round,kicko
 CREATE TABLE IF NOT EXISTS cup_predictions(user_id INTEGER NOT NULL, fixture_id INTEGER NOT NULL, home_score INTEGER NOT NULL, away_score INTEGER NOT NULL,
  points INTEGER, saved_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id,fixture_id));
 CREATE INDEX IF NOT EXISTS cup_predictions_fixture ON cup_predictions(fixture_id);
+CREATE TABLE IF NOT EXISTS cup_odds(fixture_id INTEGER PRIMARY KEY, bookmaker TEXT NOT NULL, home REAL NOT NULL, draw REAL NOT NULL, away REAL NOT NULL, observed_at TEXT NOT NULL, fetched_at TEXT NOT NULL);

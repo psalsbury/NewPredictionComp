@@ -87,6 +87,14 @@ def refresh(db, archive_fetch=True, gameweek_refresh=True, dry_run=False):
     db.execute("INSERT INTO sync_meta(key,value) VALUES('last_bot_strategy_job',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP",(json.dumps(summary),))
     return summary
 
+def refresh_cup_picks(db):
+    """The same bots' FA Cup picks, kept in their own table (cup_bots.py)."""
+    from cup_bots import refresh_cup
+    catalog=load_catalog(db);name=lambda value:canonical(value,catalog)
+    year=season_year()
+    top={name(c) for (c,) in db.execute('SELECT DISTINCT f.home FROM fixtures f JOIN fixture_gameweeks g ON g.fixture_id=f.id WHERE g.season=?',(year,))}
+    return refresh_cup(db,from_database(db,name,load_archive(year,name,fetch=False)).matches,name,top)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run',action='store_true',help='Compute picks, then roll back database changes')
@@ -99,6 +107,9 @@ def main():
             if args.dry_run:db.rollback()
             else:db.commit()
             print('simulated_players',json.dumps(summary,sort_keys=True),'dry_run',args.dry_run)
+            if not args.dry_run:
+                try:refresh_cup_picks(db)
+                except Exception as exc:db.rollback();print('cup_bots_failed',type(exc).__name__,str(exc)[:200])
         except Exception:
             db.rollback()
             raise

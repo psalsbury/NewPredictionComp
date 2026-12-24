@@ -5,6 +5,7 @@ require_once __DIR__.'/inc/config.php';
 require_once __DIR__.'/inc/listing.php';
 require_once __DIR__.'/clubs.php';
 require_once __DIR__.'/inc/cup.php';
+require_once __DIR__.'/inc/bot-name.php';
 require_once __DIR__.'/player-nav.php';
 date_default_timezone_set('Europe/London');
 $db=new PDO('sqlite:'.pc_db_path(),null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_TIMEOUT=>10]);
@@ -29,7 +30,9 @@ $crest=function(string $club,?string $logo)use($e):string{
  $src=$own?'/club-logo.php?team='.urlencode(pcClubName($club)):($logo?'https://a.espncdn.com/combiner/i?img='.rawurlencode((string)parse_url($logo,PHP_URL_PATH)).'&h=80&w=80':'');
  return $src===''?'<span class="cupcrest"></span>':'<img class="cupcrest" src="'.$e($src).'" alt="" width="30" height="30" loading="lazy">';
 };
-$tie=function(array $f)use($e,$crest,$uid,$picks):string{
+$label=fn(array $r)=>$r['bot']?' <small class="simbadge">'.$e(pcBotLabel((int)$r['grade'])).'</small>':'';
+$people=count(array_filter($table,fn($r)=>!$r['bot']));
+$tie=function(array $f)use($e,$crest,$uid,$picks,$label):string{
  $open=pcCupOpen($f);$has=$f['pick_home']!==null;$done=in_array($f['status'],PC_CUP_DONE,true)&&$f['home_score']!==null;$on=$f['status']==='LIVE';
  $ko=(new DateTimeImmutable($f['kickoff_utc']))->setTimezone(new DateTimeZone('Europe/London'));$score=$done||$on;
  $state=$done?($f['status']==='AET'?'After extra time':($f['status']==='PEN'?'Penalties':'Full time')):($on?'Live '.$e($f['clock']??''):($f['status']==='PST'?'Postponed':$ko->format('H:i')));
@@ -46,14 +49,14 @@ $tie=function(array $f)use($e,$crest,$uid,$picks):string{
  if(!$open&&$uid)$h.='<p class="cupmine">'.($has?'Your pick <b>'.(int)$f['pick_home'].'–'.(int)$f['pick_away'].'</b>':'No pick').'</p>';
  if(!$open&&($all=$picks[(int)$f['id']]??[])){
   $h.='<details class="cupall"><summary>Everyone’s picks ('.count($all).')</summary><ul>';
-  foreach(array_slice($all,0,50) as $p)$h.='<li><span>'.($p['me']?'You':$e($p['name'])).'</span><b>'.(int)$p['h'].'–'.(int)$p['a'].'</b></li>';
+  foreach(array_slice($all,0,50) as $p)$h.='<li><span>'.($p['me']?'You':$e($p['name']).$label($p)).'</span><b>'.(int)$p['h'].'–'.(int)$p['a'].'</b></li>';
   $h.='</ul></details>';
  }
  return $h.'</li>';
 };
 $days=[];foreach($ties as $f)$days[(new DateTimeImmutable($f['kickoff_utc']))->setTimezone(new DateTimeZone('Europe/London'))->format('l j F')][]=$f;
 $fonts='';foreach(['barlow-500','barlow-600','barlow-700','barlow-condensed-700'] as $x)$fonts.='<link rel="preload" href="/assets/fonts/'.$x.'.woff2" as="font" type="font/woff2" crossorigin>';
-?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FA Cup predictions | PredictionComp</title><meta name="description" content="Predict the FA Cup scores for free and see where you finish in the cup table."><?php if($_GET):?><meta name="robots" content="noindex,follow"><?php endif;?><link rel="canonical" href="https://predictioncomp.com/fa-cup"><meta name="theme-color" content="#0a0f17"><link rel="icon" href="/favicon.svg"><?=$fonts?><link rel="stylesheet" href="/player-nav.css?v=14"><link rel="stylesheet" href="/assets/theme.css?v=20261019"><link rel="stylesheet" href="/assets/mobile.css?v=1"><link rel="stylesheet" href="/assets/cup.css?v=1"></head><body><header class="siteheader"><?php siteHeaderNavigation($uid?(string)$user['display_name']:'Sign in');?></header><main class="cuppage" data-csrf="<?=$csrf?>">
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FA Cup predictions | PredictionComp</title><meta name="description" content="Predict the FA Cup scores for free and see where you finish in the cup table."><?php if($_GET):?><meta name="robots" content="noindex,follow"><?php endif;?><link rel="canonical" href="https://predictioncomp.com/fa-cup"><meta name="theme-color" content="#0a0f17"><link rel="icon" href="/favicon.svg"><?=$fonts?><link rel="stylesheet" href="/player-nav.css?v=14"><link rel="stylesheet" href="/assets/theme.css?v=20261019"><link rel="stylesheet" href="/assets/mobile.css?v=1"><link rel="stylesheet" href="/assets/cup.css?v=3"></head><body><header class="siteheader"><?php siteHeaderNavigation($uid?(string)$user['display_name']:'Sign in');?></header><main class="cuppage" data-csrf="<?=$csrf?>">
 <h1>FA Cup</h1><p class="cuprule">5 points for the exact score, 3 for the right result. Extra time counts, penalties don’t.</p>
 <?php if(!$rounds):?><p class="cupempty">The ties will show here once the third round is drawn.</p>
 <?php else:?><nav class="cuprounds" aria-label="Rounds"><?php foreach($rounds as $n=>$r):?><a href="<?=$e($url($n,$league))?>"<?=$n===$round?' aria-current="page"':''?>><?=PC_CUP_ROUNDS[$n]?></a><?php endforeach;?><a class="cupjump" href="#cuptable">Table ↓</a></nav>
@@ -62,7 +65,7 @@ $fonts='';foreach(['barlow-500','barlow-600','barlow-700','barlow-condensed-700'
 <?php foreach($days as $day=>$list):?><h2><?=$e($day)?></h2><ul class="cuplist"><?php foreach($list as $f)echo $tie($f);?></ul><?php endforeach;?>
 </section><section id="cuptable" aria-label="Cup table"><h2>Cup table</h2>
 <?php if($leagues):?><label class="cupleague"><span>Show</span><select onchange="location.href=this.value"><option value="<?=$e($url($round,0))?>#cuptable">Everyone</option><?php foreach($leagues as $id=>$name):?><option value="<?=$e($url($round,(int)$id))?>#cuptable"<?=(int)$id===$league?' selected':''?>><?=$e($name)?></option><?php endforeach;?></select></label><?php endif;?>
-<?php if(!$begun):?><p class="cupempty"><?=$table?count($table).' player'.(count($table)===1?' has':'s have').' picked so far. ':''?>Points start on <?=(new DateTimeImmutable($rounds[array_key_first($rounds)]['first']))->setTimezone(new DateTimeZone('Europe/London'))->format('l j F')?>.</p>
-<?php else:?><table><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Exact</th><th scope="col">Pts</th></tr></thead><tbody><?php foreach($table as $i=>$r):if($i>=50&&(int)$r['id']!==$uid)continue;?><tr<?=(int)$r['id']===$uid?' class="me"':''?>><td><?=$r['rank']?></td><td><?=pcFanName($r['supported_club'],false,$e($r['display_name']))?></td><td><?=(int)$r['exact']?></td><td><b><?=(int)$r['pts']?></b></td></tr><?php endforeach;?></tbody></table><?php endif;?>
+<?php if(!$begun):?><p class="cupempty"><?=$people?$people.' player'.($people===1?' has':'s have').' picked so far. ':''?>Points start on <?=(new DateTimeImmutable($rounds[array_key_first($rounds)]['first']))->setTimezone(new DateTimeZone('Europe/London'))->format('l j F')?>.</p>
+<?php else:?><table><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Exact</th><th scope="col">Pts</th></tr></thead><tbody><?php foreach($table as $i=>$r):if($i>=50&&(int)$r['id']!==$uid)continue;?><tr<?=(int)$r['id']===$uid?' class="me"':''?>><td><?=$r['rank']?></td><td><?=pcFanName($r['supported_club'],(bool)$r['bot'],$e($r['display_name'])).$label($r)?></td><td><?=(int)$r['exact']?></td><td><b><?=(int)$r['pts']?></b></td></tr><?php endforeach;?></tbody></table><?php endif;?>
 </section></div><?php endif;?>
 </main><footer><a href="/about">About</a> · <a href="/how-it-works">How it works</a> · <a href="/privacy">Privacy Policy</a> · <a href="/contact">Contact</a></footer><script src="/assets/cup.js?v=1"></script><?php playerNavigation();?></body></html>
