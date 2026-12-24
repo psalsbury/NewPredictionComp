@@ -18,6 +18,12 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
                                           month or season (level with the top bot is not enough)
   beat_sim1 … beat_sim5  Beat SIM1 to SIM5: more points than every bot of that level in a completed gameweek
   sim1_slayer  🤖 Bot slayer              beat SIM1's average in 3 completed gameweeks in a row
+  bots_5, bots_10  Bot basher, Bot master beat a bot level (any beat_simN) in 5 / 10 different gameweeks, not
+                                          necessarily in a row; counted over all seasons
+  shock        😲 Shock caller            right result that had a 1 in 4 chance or less (pre-kick-off price of 4 or more)
+Given once each, the first time a player gets there:
+  first_exact, called_draw, joker_right, on_a_roll (4 right results running), exact_10 (10 exact scores),
+  five_right (5 right in a gameweek), full_week (every match picked), regular (5 full weeks)
 
 Points for the gameweek/month awards are competition points (predictions.points, joker included);
 the accuracy awards use the raw 5/3/0 rule from bin/scoring.py.
@@ -59,6 +65,14 @@ def compute(c, now):
     except sqlite3.OperationalError:
         pass
 
+    results = {}  # pre-kick-off prices for home, draw, away
+    try:
+        for r in c.execute('SELECT o.fixture_id,o.home,o.draw,o.away,o.observed_at,o.fetched_at,f.kickoff_utc FROM fixture_odds o JOIN fixtures f ON f.id=o.fixture_id'):
+            if max(when(r['observed_at']), when(r['fetched_at'])) < when(r['kickoff_utc']):
+                results[r['fixture_id']] = {1: r['home'], 0: r['draw'], -1: r['away']}
+    except sqlite3.OperationalError:
+        pass
+
     def final(f):
         return f['status'] in FINAL and f['home_score'] is not None
 
@@ -91,7 +105,10 @@ def compute(c, now):
             if uid in humans and v > bot_best:
                 awards.append((uid, award, period, 'Top of the Bots', f'{name} · {v} pts, top bot {bot_best}', None))
 
+    bot_weeks = defaultdict(list)  # user -> gameweeks (in order) in which they beat at least one bot level
+
     def beat_each_level(period, name, fids):
+        beaten = set()
         totals = defaultdict(int)
         for fid in fids:
             for uid, p in by_fixture_user[fid].items():
@@ -100,7 +117,14 @@ def compute(c, now):
             best = max((v for u, v in totals.items() if grades.get(u) == level), default=None)
             for uid, v in totals.items():
                 if best is not None and uid in humans and v > best:
+                    beaten.add(uid)
                     awards.append((uid, f'beat_sim{level}', period, f'Beat the {BOT_LEVELS[level]} bots', f'{name} · {v} pts, best {BOT_LEVELS[level]} bot {best}', None))
+
+        for uid in beaten:
+            bot_weeks[uid].append((period, name))
+            for need, key, label in ((5, 'bots_5', 'Bot basher'), (10, 'bots_10', 'Bot master')):
+                if len(bot_weeks[uid]) == need:
+                    awards.append((uid, key, period, label, f'Beat the bots in {need} gameweeks, reached in {name.lower()}', None))
 
     # lone wolf: nobody else on the site, bot or human, picked the right score
     for fid, f in fixtures.items():
@@ -110,7 +134,41 @@ def compute(c, now):
                 awards.append((right[0], 'lone_wolf', f'fx:{fid}', '🐺 Lone wolf',
                                f"{f['home']} {label_score(f['home_score'], f['away_score'])} {f['away']} · 1 of {len(by_fixture_user[fid])} picks", fid))
 
+    # match by match: firsts, runs and shock results
+    seen = set()
+
+    def once(uid, key, f, label, detail):
+        if (uid, key) not in seen:
+            seen.add((uid, key))
+            awards.append((uid, key, f"gw:{f['season']}-{f['gameweek']}" if f['season'] is not None else f"fx:{f['id']}", label, detail, f['id']))
+
+    exact_total = defaultdict(int); run = defaultdict(int)
+    for f in sorted((f for f in fixtures.values() if final(f)), key=lambda f: (when(f['kickoff_utc']), f['id'])):
+        side = (f['home_score'] > f['away_score']) - (f['home_score'] < f['away_score'])
+        match = f"{f['home']} {label_score(f['home_score'], f['away_score'])} {f['away']}"
+        for uid, p in by_fixture_user[f['id']].items():
+            if uid not in humans:
+                continue
+            raw = raw_points(p['home_score'], p['away_score'], f['home_score'], f['away_score'])
+            run[uid] = run[uid] + 1 if raw else 0
+            if not raw:
+                continue
+            if raw == POINTS_EXACT:
+                exact_total[uid] += 1
+                once(uid, 'first_exact', f, '⚽ Bullseye', match)
+                if exact_total[uid] == 10:
+                    once(uid, 'exact_10', f, '🔟 Perfect ten', f'10 exact scores, the tenth from {match}')
+            if side == 0:
+                once(uid, 'called_draw', f, '🤝 Called the draw', match)
+            if p['joker']:
+                once(uid, 'joker_right', f, '😄 Joker joy', match)
+            if run[uid] == 4:
+                once(uid, 'on_a_roll', f, '🎳 On a roll', f'Four right in a row, ending with {match}')
+            if (results.get(f['id'], {}).get(side) or 0) >= 4:
+                awards.append((uid, 'shock', f"fx:{f['id']}", '😲 Shock caller', match, f['id']))
+
     # gameweek awards
+    full_weeks = defaultdict(int)
     sim_week = {}  # (season,gw) -> SIM1 average points
     human_week = defaultdict(dict)  # (season,gw) -> {user: points}
     for key, fids in sorted(complete.items()):
@@ -144,6 +202,14 @@ def compute(c, now):
         for uid in picks:
             if exact[uid] >= 3:
                 awards.append((uid, 'hat_trick', period, '🔥 Hat-trick', f'Gameweek {gw} · {exact[uid]} exact scores', None))
+            week = {'season': season, 'gameweek': gw, 'id': None}
+            if correct[uid] >= 5:
+                once(uid, 'five_right', week, '🖐️ High five', f'Gameweek {gw} · {correct[uid]} right results')
+            if picks[uid] >= 8 and picks[uid] == len(fids):
+                full_weeks[uid] += 1
+                once(uid, 'full_week', week, '✅ Full house', f'Gameweek {gw} · all {picks[uid]} matches picked')
+                if full_weeks[uid] == 5:
+                    once(uid, 'regular', week, '📅 Regular', f'Five full gameweeks, reached in gameweek {gw}')
             if picks[uid] >= 8 and picks[uid] == len(fids) and correct[uid] == picks[uid]:
                 awards.append((uid, 'perfect', period, '💯 Perfect week', f'Gameweek {gw} · every result right ({picks[uid]}/{picks[uid]})', None))
 

@@ -7,6 +7,12 @@ body>footer{max-width:980px;margin:auto;padding:30px 24px}
 .awardbar span{display:block;height:100%;border-radius:99px;background:var(--gold)}
 .awardgroup{margin-top:34px}
 .awardhead h2{margin:0 0 12px;font-size:25px}
+.group-easy .awardhead,.group-medium .awardhead,.group-hard .awardhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.group-easy .awardhead:before,.group-medium .awardhead:before,.group-hard .awardhead:before{content:"";width:6px;height:26px;border-radius:3px;background:#199e70}
+.group-medium .awardhead:before{background:#3987e5}.group-hard .awardhead:before{background:#d95926}
+.group-easy h2,.group-medium h2,.group-hard h2{margin:0}
+.awardhead span{margin-left:auto;font-size:15px;color:var(--text-2)}
+.awardsofar{position:absolute;top:8px;right:8px;padding:0 8px;border-radius:99px;background:var(--ink-3);color:var(--text);font:600 13px/24px var(--font,system-ui)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .awardgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .awardgrid li{display:flex;min-width:0;margin:0;padding:0}
@@ -21,9 +27,8 @@ button.award small{font-size:14px;color:var(--text-2)}
 .awardemoji{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--ink-3);font-size:38px;line-height:1}
 .award.got .awardemoji{background:var(--gold-soft);box-shadow:0 0 0 2px var(--gold)}
 .award.notyet .awardart{filter:grayscale(1);opacity:.45}
-.group-bots .award.notyet .awardart,.group-levels .award.notyet .awardart{filter:saturate(.5);opacity:.65}
+.award.notyet .awardart.drawn{filter:saturate(.5);opacity:.65}
 .awardwon{position:absolute;top:8px;right:8px;min-width:26px;padding:0 7px;border-radius:99px;background:var(--gold);color:#07231f;font:800 14px/26px var(--font,system-ui)}
-.group-levels .awardgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
 /* Top of the Bots: 1970s chart-show stage */
 .group-bots{padding:0 18px 18px;border-radius:20px;background:#22123f;overflow:hidden}
 .group-bots .awardgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -50,8 +55,7 @@ button.award small{font-size:14px;color:var(--text-2)}
 @media(max-width:720px){
  body>footer{padding:16px}
  .awardgroup{margin-top:26px}
- .awardgrid,.group-levels .awardgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .group-levels .awardgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .awardgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  button.award{padding:12px 6px}button.award strong{font-size:18px}
  .awardart{height:72px}.awardart svg{width:72px;height:72px}.awardemoji{width:62px;height:62px;font-size:31px}
  .group-bots{padding:0 8px 8px}.group-bots .awardhead{margin:0 -8px 8px;padding:18px 16px 30px}

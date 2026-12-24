@@ -63,9 +63,9 @@ if($period==='month'){
  $label=$gw?'Gameweek '.$gw.' · '.$year.'/'.substr((string)($year+1),2):'Weekly';$awardKey='gw:'.$year.'-'.$gw;$botKey='week:'.$year.':'.$gw;$pickerKey='gw'.$gw;
 }
 $recapHref=fn(string $k):string=>$k==='season'?'/recap?period=season&season='.$year:(str_starts_with($k,'gw')?'/recap?period=week&season='.$year.'&week='.substr($k,2):'/recap?period=month&month='.$k);
-$done=[];$goals=0;
+$done=[];
 foreach($fixtures as $f){
- if(pcIsFinished($f)&&strtotime($f['kickoff_utc'])<=time()){$done[]=(int)$f['id'];$goals+=(int)$f['home_score']+(int)$f['away_score'];}
+ if(pcIsFinished($f)&&strtotime($f['kickoff_utc'])<=time())$done[]=(int)$f['id'];
  elseif(!pcIsCalledOff($f))$progress=true;
 }
 require_once __DIR__.'/inc/awards.php';$periodAwards=pcAwardsForPeriod($db,$awardKey,$period==='season'?[]:$done); // the season view lists season awards only
@@ -96,7 +96,7 @@ function recapExact(array $x,array $chance,bool $rarest):string{
 *{box-sizing:border-box}body{margin:0}body>header,footer{max-width:1050px;margin:auto;padding:20px}h2{font-size:23px}p{line-height:1.65}.panel{border:1px solid var(--line-soft,#263949);padding:18px}
 /* Recap only: everyone's totals, and the wider table */
 .recapkicker{font-size:14px;color:var(--gold,#78d7cf);font-weight:600}
-.recapstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0;padding:0 0 14px;border-bottom:1px solid var(--line,#304655)}.recapstats div{text-align:center}.recapstats dd{margin:0;font:700 26px/1.1 var(--display,system-ui);color:var(--text,#eef5f8)}.recapstats dt{margin-top:4px;font-size:13px;color:var(--text-2,#b4c7d2)}.recapstats div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.recapstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0;padding:0 0 14px;border-bottom:1px solid var(--line,#304655)}.recapstats div{text-align:center}.recapstats dd{margin:0;font:700 26px/1.1 var(--display,system-ui);color:var(--text,#eef5f8)}.recapstats dd small{font:600 16px/1 var(--font,system-ui);color:var(--gold,#78d7cf)}.recapstats dt{margin-top:4px;font-size:13px;color:var(--text-2,#b4c7d2)}.recapstats div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .recapmore{margin:10px 0 0}.recaplevels{list-style:none;margin:14px 0 0;padding:0}.recaplevels li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line,#304655)}.recaplevels .blbadge{flex:none}
 .luckcard .divbars .behind,.luckcard .chartkey .cs-sim{background:var(--ch-flat,#71879a)}.recapend{font-size:14px;color:var(--text-2,#b4c7d2)}
 main a{text-decoration:none}main a:hover{text-decoration:underline}footer{text-align:center}
@@ -106,7 +106,7 @@ main a{text-decoration:none}main a:hover{text-decoration:underline}footer{text-a
 <?=pc_period_picker_html($db,$year,$pickerKey,$recapHref,'recap')?>
 <?php if(!$s['picks']):?><section class="botladder"><h2>Nothing to show yet</h2><p>The recap appears here once matches have finished.</p></section><?php else:?>
 <section class="botladder" aria-label="<?=re($label)?>"><p class="recapkicker"><?=$progress?'Leading the '.$pw.' so far':'Player of the '.$pw?></p><?php if($s['top']):$t=$s['top'][0];?><h2><?=re(count($s['top'])>3?pcNames(array_column($s['top'],'name'),null,2):implode(' & ',array_column($s['top'],'name')))?></h2><p><?=$n($t['points'],'point')?><?=count($s['top'])===1?' · '.$n($t['exact'],'exact score').' · '.$n($t['correct'],'correct result'):' each'?></p><?php else:?><h2>Nobody has scored<?=$progress?' yet':''?></h2><?php endif;?></section>
-<section class="panel s1card" id="players"><h2>How everyone did</h2><dl class="recapstats"><?php foreach([[count($done),count($done)===1?'Match':'Matches'],[$goals,'Goals'],[$s['exact'],'Exact scores'],[round(100*$s['correct']/$s['picks']).'%','Results right']] as [$value,$caption]):?><div><dt><?=re($caption)?></dt><dd><?=re($value)?></dd></div><?php endforeach;?></dl><p class="note">“Bots beaten” is the hardest level each player outscored.</p><?=recapTable($s['table'],$beat,$me,pcListPage(),fn(int $p)=>$recapHref($pickerKey).'&players='.$p.'#players')?></section>
+<section class="panel s1card" id="players"><h2>How everyone did</h2><dl class="recapstats"><?php foreach([[$s['picks'],$s['picks']===1?'Prediction':'Predictions',''],[$s['correct'],'Correct results',round(100*$s['correct']/$s['picks']).'%'],[$s['exact'],'Exact scores',round(100*$s['exact']/$s['picks']).'%']] as [$value,$caption,$share]):?><div><dt><?=re($caption)?></dt><dd><?=re($value)?><?=$share!==''?' <small>'.$share.'</small>':''?></dd></div><?php endforeach;?></dl><p class="note">“Bots beaten” is the hardest level each player outscored.</p><?=recapTable($s['table'],$beat,$me,pcListPage(),fn(int $p)=>$recapHref($pickerKey).'&players='.$p.'#players')?></section>
 <?php if($periodAwards):?><section class="panel s1card"><h2>Awards won</h2><ul class="awardlist"><?php foreach(pcAwardsGrouped($periodAwards) as $a)echo pcAwardBadge($a,true);?></ul></section><?php endif;?>
 <?=recapBots($ladder,$progress,$pw,$botKey)?>
 <section class="panel s1card"><h2>Exact scores</h2><?php if(!$s['exacts']):?><p>None<?=$progress?' yet':' this '.$pw?>.</p><?php else:$rows=[];foreach($s['exacts'] as $x)$rows[]=recapExact($x,$chance,abs($x['share']-$s['exacts'][0]['share'])<1e-9);?><ul class="s1list"><?=implode('',array_slice($rows,0,5))?></ul><?php if(count($rows)>5):?><details class="charttable"><summary>Show all <?=count($rows)?> matches</summary><ul class="s1list"><?=implode('',array_slice($rows,5))?></ul></details><?php endif;endif;?></section>

@@ -6,7 +6,7 @@ function pcAwardsTable(PDO $db):bool{static $has=null;return $has??=(bool)$db->q
 function pcAwardsFor(PDO $db,int $userId,int $limit=30,bool $all=false):array{
  if($userId<1||!pcAwardsTable($db))return [];
  $q=$db->prepare('SELECT award,period,label,detail,fixture_id FROM player_awards WHERE user_id=? ORDER BY awarded_at DESC,period DESC LIMIT '.($all?(int)$limit:(int)$limit*6));$q->execute([$userId]);
- $rows=$q->fetchAll(PDO::FETCH_ASSOC);return $all?$rows:array_slice(pcAwardsCondensed($rows),0,$limit);
+ $rows=$q->fetchAll(PDO::FETCH_ASSOC);return $all?$rows:array_slice(pcAwardsCondensed(array_filter($rows,fn($a)=>!in_array($a['award'],PC_FIRST_AWARDS,true))),0,$limit);
 }
 // Short lists show only the hardest bot level a player beat each gameweek, or just Top of the Bots if they beat them all. /awards shows every one.
 function pcAwardsCondensed(array $rows):array{
@@ -14,14 +14,14 @@ function pcAwardsCondensed(array $rows):array{
  foreach($rows as $a){if($a['award']==='top_week')$best[$key($a)]=0;elseif(preg_match('/^beat_sim(\d)$/',$a['award'],$m))$best[$key($a)]=min($best[$key($a)]??9,(int)$m[1]);}
  return array_values(array_filter($rows,fn($a)=>!str_starts_with($a['award'],'beat_sim')||$a['award']==='beat_sim'.$best[$key($a)]));
 }
-// Awards for a recap period: $period like 'gw:2026-9' or 'month:2026-10'; listed players only. Joker jackpots
-// and lone wolves are keyed by fixture, so pass the period's fixture ids to include them.
+// Awards for a recap period: $period like 'gw:2026-9' or 'month:2026-10'; listed players only. Joker jackpots,
+// lone wolves and shock results are keyed by fixture, so pass the period's fixture ids to include them.
 function pcAwardsForPeriod(PDO $db,string $period,array $fixtureIds=[]):array{
  if(!pcAwardsTable($db))return [];
  $ids=implode(',',array_map('intval',$fixtureIds))?:'0';
  $q=$db->prepare("SELECT a.award,a.period,a.label,a.detail,a.fixture_id,u.display_name FROM player_awards a JOIN users u ON u.id=a.user_id
-  WHERE (a.period=? OR (a.award IN ('joker_hit','lone_wolf') AND a.fixture_id IN ($ids))) AND ".pc_listed_sql()." ORDER BY a.award,u.display_name");
- $q->execute([$period]);return pcAwardsCondensed($q->fetchAll(PDO::FETCH_ASSOC));
+  WHERE (a.period=? OR (a.award IN ('joker_hit','lone_wolf','shock') AND a.fixture_id IN ($ids))) AND ".pc_listed_sql()." ORDER BY a.award,u.display_name");
+ $q->execute([$period]);return pcAwardsCondensed(array_filter($q->fetchAll(PDO::FETCH_ASSOC),fn($a)=>!in_array($a['award'],PC_FIRST_AWARDS,true)));
 }
 // The same award won by several players becomes one badge: "Sam, Jo, Alex and 12 others".
 function pcAwardsGrouped(array $awards):array{
@@ -41,23 +41,45 @@ function pcAwardsHtml(array $awards,string $title='Your awards',string $empty=''
 }
 // Every award there is, in the order the awards page shows them: key => [icon, name, a few words, group, how to win it].
 function pcAwardCatalogue():array{return [
- 'top_week'=>['','Gameweek No. 1','Beat every bot in a gameweek','bots','Score more points than every single bot in a gameweek.'],
- 'top_month'=>['','Monthly No. 1','Beat every bot in a month','bots','Score more points than every single bot in a calendar month.'],
- 'top_season'=>['','Season No. 1','Beat every bot all season','bots','Score more points than every single bot over the whole season.'],
- 'beat_sim5'=>['','Beat the Random bots','Easiest','levels','Outscore every Random bot in a gameweek.'],
- 'beat_sim4'=>['','Beat the Basic bots','Easy','levels','Outscore every Basic bot in a gameweek.'],
- 'beat_sim3'=>['','Beat the Standard bots','Medium','levels','Outscore every Standard bot in a gameweek.'],
- 'beat_sim2'=>['','Beat the Strong bots','Hard','levels','Outscore every Strong bot in a gameweek.'],
- 'beat_sim1'=>['','Beat the Expert bots','Hardest','levels','Outscore every Expert bot in a gameweek.'],
- 'gw_winner'=>['🥇','Gameweek winner','Top player of the week','players','Score the most points of any player in a gameweek.'],
- 'hat_trick'=>['🔥','Hat-trick','3 exact scores in a week','players','Get three or more exact scores in one gameweek.'],
- 'perfect'=>['💯','Perfect week','Every result right','players','Get every result right in a gameweek (at least 8 matches).'],
- 'joker_hit'=>['🃏','Joker jackpot','Exact score on your joker','players','Get the exact score on your joker match.'],
- 'lone_wolf'=>['🐺','Lone wolf','Exact score nobody else picked','players','Be the only one on the whole site, bots included, to pick the exact score.'],
- 'sim1_slayer'=>['🤖','Bot slayer','Beat the Expert bots 3 weeks running','players','Beat the average Expert bot three gameweeks running.'],
- 'month_best'=>['🏆','Player of the month','Top player of the month','players','Score the most points of any real player in a month (at least 5 picks). Bots are not included.'],
- 'month_shot'=>['🎯','Exact score of the month','The boldest correct score','players','Call the most unlikely exact score of the month.'],
+ 'top_week'=>['','Gameweek No. 1','Beat every bot in a gameweek','bots','Score more points than every single bot in a gameweek.'],
+ 'top_month'=>['','Monthly No. 1','Beat every bot in a month','bots','Score more points than every single bot in a calendar month.'],
+ 'top_season'=>['','Season No. 1','Beat every bot all season','bots','Score more points than every single bot over the whole season.'],
+ 'beat_sim5'=>['','Beat the Random bots','In a gameweek','easy','Outscore every Random bot in a gameweek.'],
+ 'beat_sim4'=>['','Beat the Basic bots','In a gameweek','easy','Outscore every Basic bot in a gameweek.'],
+ 'full_week'=>['✅','Full house','Pick every match in a gameweek','easy','Make a prediction for every match in a gameweek.'],
+ 'first_exact'=>['⚽','Bullseye','Your first exact score','easy','Get an exact score for the first time.'],
+ 'called_draw'=>['🤝','Called the draw','Predict a draw correctly','easy','Predict a draw in a match that ends level.'],
+ 'five_right'=>['🖐️','High five','5 right results in a gameweek','easy','Get five or more results right in one gameweek.'],
+ 'on_a_roll'=>['🎳','On a roll','4 right results in a row','easy','Get four of your predictions right in a row.'],
+ 'joker_right'=>['😄','Joker joy','Right result on your joker','easy','Get the result right on your joker match.'],
+ 'beat_sim3'=>['','Beat the Standard bots','In a gameweek','medium','Outscore every Standard bot in a gameweek.'],
+ 'bots_5'=>['','Bot basher','Beat the bots in 5 gameweeks','medium','Outscore all the bots at any one level, in 5 different gameweeks. They don’t have to be in a row.'],
+ 'gw_winner'=>['🥇','Gameweek winner','Top player of the week','medium','Score the most points of any player in a gameweek.'],
+ 'hat_trick'=>['🔥','Hat-trick','3 exact scores in a gameweek','medium','Get three or more exact scores in one gameweek.'],
+ 'joker_hit'=>['🃏','Joker jackpot','Exact score on your joker','medium','Get the exact score on your joker match.'],
+ 'shock'=>['😲','Shock caller','Right about a surprise result','medium','Get a result right that had a 1 in 4 chance or less.'],
+ 'exact_10'=>['🔟','Perfect ten','10 exact scores','medium','Get 10 exact scores in total.'],
+ 'regular'=>['📅','Regular','Pick every match for 5 gameweeks','medium','Predict every match in 5 different gameweeks. They don’t have to be in a row.'],
+ 'beat_sim2'=>['','Beat the Strong bots','In a gameweek','hard','Outscore every Strong bot in a gameweek.'],
+ 'beat_sim1'=>['','Beat the Expert bots','In a gameweek','hard','Outscore every Expert bot in a gameweek.'],
+ 'bots_10'=>['','Bot master','Beat the bots in 10 gameweeks','hard','Outscore all the bots at any one level, in 10 different gameweeks. They don’t have to be in a row.'],
+ 'sim1_slayer'=>['🤖','Bot slayer','Beat the Expert bots 3 weeks running','hard','Beat the average Expert bot three gameweeks running.'],
+ 'lone_wolf'=>['🐺','Lone wolf','Exact score nobody else picked','hard','Be the only one on the whole site, bots included, to pick the exact score.'],
+ 'perfect'=>['💯','Perfect week','Every result right','hard','Get every result right in a gameweek (at least 8 matches).'],
+ 'month_best'=>['🏆','Player of the month','Top player of the month','hard','Score the most points of any real player in a month (at least 5 picks). Bots are not included.'],
+ 'month_shot'=>['🎯','Exact score of the month','The boldest correct score','hard','Call the most unlikely exact score of the month.'],
 ];}
+// Easy awards given once; the awards page shows them, recaps and other players' short lists leave them out.
+const PC_FIRST_AWARDS=['full_week','first_exact','called_draw','five_right','on_a_roll','joker_right'];
+// How far a player is towards the awards that count up: key => [so far, needed].
+function pcAwardProgress(PDO $db,int $uid,array $won):array{
+ if($uid<1)return [];
+ $weeks=[];foreach(['beat_sim1','beat_sim2','beat_sim3','beat_sim4','beat_sim5'] as $k)foreach($won[$k]??[] as $a)$weeks[$a['period']]=1;
+ $final="f.status IN ('FT','AET','PEN') AND f.home_score IS NOT NULL";
+ $q=$db->prepare("SELECT COUNT(*) FROM predictions p JOIN fixtures f ON f.id=p.fixture_id WHERE p.user_id=? AND $final AND p.home_score=f.home_score AND p.away_score=f.away_score");$q->execute([$uid]);$exact=(int)$q->fetchColumn();
+ $q=$db->prepare("SELECT COUNT(*) FROM (SELECT 1 FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id LEFT JOIN predictions p ON p.fixture_id=f.id AND p.user_id=? GROUP BY g.season,g.gameweek HAVING SUM($final)>=8 AND SUM($final)=SUM($final AND p.user_id IS NOT NULL) AND SUM(NOT($final) AND f.status NOT IN ('PST','CANC','ABD'))=0)");$q->execute([$uid]);$full=(int)$q->fetchColumn();
+ return ['bots_5'=>[count($weeks),5],'bots_10'=>[count($weeks),10],'exact_10'=>[$exact,10],'regular'=>[$full,5]];
+}
 // Top of the Bots artwork: a robot DJ on a record. Black vinyl = gameweek, silver disc = month, gold disc = season.
 function pcTopBotsIcon(string $award,int $size=112):string{
  [$disc,$groove,$edge]=['top_week'=>['#17131f','#3a3150','#ff4f9a'],'top_month'=>['#c3ced8','#8f9dab','#f4f8fb'],'top_season'=>['#e8b72f','#b18312','#ffe28a']][$award]??['#17131f','#3a3150','#ff4f9a'];
@@ -77,18 +99,19 @@ function pcTopBotsIcon(string $award,int $size=112):string{
  return $s.'</svg>';
 }
 // Bot level artwork: a beaten robot (crossed-out eyes; a smiling one with $beaten=false) on a badge, one colour per level.
+// Levels 50 and 100 are the silver and gold badges for beating the bots in 5 and 10 gameweeks.
 function pcSimLevelIcon(int $level,int $size=112,bool $beaten=true):string{
- [$fill,$edge]=[1=>['#d95926','#ffb08c'],2=>['#9085e9','#d3cdff'],3=>['#3987e5','#a9cdf8'],4=>['#199e70','#8fe0c3'],5=>['#71879a','#c6d2dc']][$level]??['#71879a','#c6d2dc'];
+ [$fill,$edge]=[1=>['#d95926','#ffb08c'],2=>['#9085e9','#d3cdff'],3=>['#3987e5','#a9cdf8'],4=>['#199e70','#8fe0c3'],5=>['#71879a','#c6d2dc'],50=>['#a9b8c4','#f4f8fb'],100=>['#d9a520','#ffe9a3']][$level]??['#71879a','#c6d2dc'];
  $s='<svg class="simlevel" viewBox="0 0 120 120" width="'.$size.'" height="'.$size.'" aria-hidden="true" focusable="false"><path d="M60 4 108 30v60L60 116 12 90V30z" fill="'.$fill.'" stroke="'.$edge.'" stroke-width="5" stroke-linejoin="round"/>';
  $up=$size>=60?0:10; // the small version has no ribbon, so the face sits in the middle
  $s.='<g transform="translate(0 '.$up.')"><path d="M60 32l-7-10" stroke="#f5f8fa" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="19" r="4.5" fill="#f4c542"/><rect x="30" y="46" width="8" height="16" rx="4" fill="#0c1520"/><rect x="82" y="46" width="8" height="16" rx="4" fill="#0c1520"/><rect x="36" y="32" width="48" height="44" rx="11" fill="#eef3f7"/>'
   .($beaten?'<path d="M45 44l9 9m0-9l-9 9M66 44l9 9m0-9l-9 9" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/><path d="M50 67q10-8 20 0" fill="none" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/></g>'
   :'<circle cx="50" cy="48" r="5" fill="#0c1520"/><circle cx="70" cy="48" r="5" fill="#0c1520"/><path d="M48 60q12 12 24 0" fill="none" stroke="#0c1520" stroke-width="4" stroke-linecap="round"/></g>');
- if($size>=60)$s.='<path d="M10 80h100l-7 12 7 12H10l7-12z" fill="#0c1520"/><text x="60" y="99" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="19" letter-spacing=".5" fill="#fff">'.strtoupper(pcBotLevelWord($level)).'</text>';
+ if($size>=60)$s.='<path d="M10 80h100l-7 12 7 12H10l7-12z" fill="#0c1520"/><text x="60" y="99" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="19" letter-spacing=".5" fill="#fff">'.([50=>'5 WEEKS',100=>'10 WEEKS'][$level]??strtoupper(pcBotLevelWord($level))).'</text>';
  return $s.'</svg>';
 }
 // Drawn artwork for the bot awards; '' for awards that use an emoji.
-function pcAwardArt(string $award,int $size=112):string{return str_starts_with($award,'top_')?pcTopBotsIcon($award,$size):(str_starts_with($award,'beat_sim')?pcSimLevelIcon((int)substr($award,8),$size):'');}
+function pcAwardArt(string $award,int $size=112):string{return str_starts_with($award,'top_')?pcTopBotsIcon($award,$size):(str_starts_with($award,'beat_sim')?pcSimLevelIcon((int)substr($award,8),$size):(str_starts_with($award,'bots_')?pcSimLevelIcon(10*(int)substr($award,5),$size):''));}
 function pcAwardIcon(string $award,int $size=112):string{return pcAwardArt($award,$size)?:'<span class="awardemoji" aria-hidden="true">'.(pcAwardCatalogue()[$award][0]??'🏅').'</span>';}
 // How many listed players hold each award.
 function pcAwardWinners(PDO $db):array{
