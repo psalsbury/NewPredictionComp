@@ -59,7 +59,7 @@ function pc_delete_account(PDO $db,int $uid):void{
    else{$db->prepare('DELETE FROM league_members WHERE league_id=?')->execute([$lid]);$db->prepare('DELETE FROM leagues WHERE id=?')->execute([$lid]);}
   }
   pc_app_tables($db);
-  foreach(['predictions','league_members','user_sessions','player_awards','prediction_reminder_log','push_tokens','push_log'] as $table)
+  foreach(['predictions','cup_predictions','league_members','user_sessions','player_awards','prediction_reminder_log','push_tokens','push_log'] as $table)
    $db->prepare("DELETE FROM $table WHERE user_id=?")->execute([$uid]);
   $db->prepare('DELETE FROM auth_magic_links WHERE originating_user_id=?'.($email?' OR LOWER(email)=?':''))->execute($email?[$uid,strtolower((string)$email)]:[$uid]);
   $db->prepare('DELETE FROM users WHERE id=?')->execute([$uid]);

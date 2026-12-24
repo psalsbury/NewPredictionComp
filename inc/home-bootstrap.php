@@ -106,7 +106,9 @@ function pc_merge_account(PDO $db,int $currentId,string $email,?string $googleSu
       WHERE t.user_id=? AND t.joker=1 AND tg.season=pg.season AND tg.gameweek=pg.gameweek) THEN 1 ELSE 0 END FROM predictions p WHERE p.user_id=?')->execute([$tid,$tid,$currentId]);
     $db->prepare('INSERT OR IGNORE INTO league_members(league_id,user_id,joined_at) SELECT league_id,?,joined_at FROM league_members WHERE user_id=?')->execute([$tid,$currentId]);
     $db->prepare('UPDATE leagues SET owner_user_id=? WHERE owner_user_id=?')->execute([$tid,$currentId]);
+    $db->prepare('INSERT OR IGNORE INTO cup_predictions(user_id,fixture_id,home_score,away_score,points,saved_at) SELECT ?,fixture_id,home_score,away_score,points,saved_at FROM cup_predictions WHERE user_id=?')->execute([$tid,$currentId]);
     $db->prepare('DELETE FROM predictions WHERE user_id=?')->execute([$currentId]);
+    $db->prepare('DELETE FROM cup_predictions WHERE user_id=?')->execute([$currentId]);
     $db->prepare('DELETE FROM league_members WHERE user_id=?')->execute([$currentId]);
     $db->prepare('DELETE FROM user_sessions WHERE user_id=?')->execute([$currentId]);
     $db->prepare('DELETE FROM users WHERE id=?')->execute([$currentId]);

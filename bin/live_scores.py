@@ -27,6 +27,13 @@ def main():
         home_score INTEGER NOT NULL, away_score INTEGER NOT NULL, state TEXT NOT NULL, clock TEXT NOT NULL,
         updated_at TEXT NOT NULL)""")
     c.execute("DELETE FROM live_scores WHERE updated_at < datetime('now','-1 day')")
+    c.commit()
+    try:  # the FA Cup has its own tables; a problem there never stops the Premier League scores
+        import cup_sync
+        cup_sync.run(c)
+    except Exception as exc:
+        c.rollback()
+        print('cup_sync_failed', type(exc).__name__, str(exc)[:200])
     dates = [r[0] for r in c.execute(f'SELECT DISTINCT substr(kickoff_utc,1,10) FROM fixtures WHERE {LIVE_WINDOW}')]
     if not dates:
         c.commit(); return

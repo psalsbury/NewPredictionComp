@@ -5,7 +5,7 @@ function playerSection():string {
  if($path===''||$path==='/index.php')return 'predictions';
  if(preg_match('~^/leagues?(/|$)~',$path))return 'leagues';
  if(in_array($path,['/my-results','/awards','/can-you-beat-the-bots','/can-you-beat-sim1','/recap'],true)||strncmp($path,'/bots/',6)===0)return 'results';
- if(preg_match('~^/(table|fixtures|results|clubs|prediction-guides|how-it-works)(/|$)~',$path))return 'football';
+ if(preg_match('~^/(table|fixtures|results|fa-cup|clubs|prediction-guides|how-it-works)(/|$)~',$path))return 'football';
  return '';
 }
 
@@ -31,7 +31,7 @@ function playerNavigation(bool $home=false):void {
 }
 
 function footballMenu(string $class=''):string {
- return '<details class="footballmenu '.$class.(playerSection()==='football'?' current':'').'"><summary>Football <span aria-hidden="true">⌄</span></summary><div class="footballitems"><a href="/table">Premier League table</a><a href="/fixtures">Fixtures</a><a href="/results">Match results</a><a href="/clubs">Clubs</a><a href="/prediction-guides">Prediction guides</a><a href="/how-it-works">How it works</a></div></details>';
+ return '<details class="footballmenu '.$class.(playerSection()==='football'?' current':'').'"><summary>Football <span aria-hidden="true">⌄</span></summary><div class="footballitems"><a href="/table">Premier League table</a><a href="/fixtures">Fixtures</a><a href="/results">Match results</a><a href="/fa-cup">FA Cup</a><a href="/clubs">Clubs</a><a href="/prediction-guides">Prediction guides</a><a href="/how-it-works">How it works</a></div></details>';
 }
 
 // Signed-in player's name for the header, read-only, so the menu keeps its place from page to page. '' when signed out.
