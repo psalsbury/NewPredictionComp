@@ -140,19 +140,25 @@ class MovedMatches(unittest.TestCase):
 
 class MatchAwards(unittest.TestCase):
     """Every match in db() finishes 9-9; picks are set by hand."""
-    def got(self, picks, joker=0, odds=None):
+    def got(self, picks, joker=0, odds=None, one_week=False):
         c = db({n: {ME: 0, BOT_A: 0} for n in range(1, len(picks) + 1)}, weeks=len(picks))
         for n, (h, a) in enumerate(picks, 1):
             c.execute('UPDATE predictions SET home_score=?,away_score=?,joker=? WHERE user_id=?  AND fixture_id=?', (h, a, joker, ME, n))
+        if one_week:
+            c.execute('UPDATE fixture_gameweeks SET gameweek=1')
         if odds:
             c.execute('CREATE TABLE fixture_odds(fixture_id INTEGER,home REAL,draw REAL,away REAL,observed_at TEXT,fetched_at TEXT)')
             c.execute("INSERT INTO fixture_odds VALUES(1,2,?,2,?,?)", (odds[0], odds[1], odds[1]))
         return [(k, p) for u, k, p, *_ in compute(c, datetime(2026, 10, 5, tzinfo=timezone.utc)) if u == ME]
 
     def test_firsts_are_given_once(self):
-        got = self.got([(9, 9), (9, 9)], joker=1)
-        for k in ('first_exact', 'called_draw', 'joker_right'):
+        got = self.got([(9, 9), (9, 9)], joker=1, one_week=True)
+        for k in ('first_exact', 'double_top', 'joker_right'):
             self.assertEqual([x for x in got if x[0] == k], [(k, 'gw:2026-1')])
+
+    def test_double_top_needs_two_exact_scores_in_the_same_gameweek(self):
+        self.assertNotIn('double_top', dict(self.got([(9, 9), (9, 9)])))
+        self.assertNotIn('double_top', dict(self.got([(9, 9), (1, 1)], one_week=True)))
 
     def test_run_of_four_and_a_miss_resets_it(self):
         self.assertIn(('on_a_roll', 'gw:2026-4'), self.got([(1, 1)] * 4))
@@ -170,7 +176,7 @@ class MatchAwards(unittest.TestCase):
 
 
 class FullGameweeks(unittest.TestCase):
-    def got(self, skip=0, weeks=5):
+    def got(self, skip=0, weeks=5, right=5):
         c = db({}, weeks=1)
         c.execute('DELETE FROM fixtures'); c.execute('DELETE FROM fixture_gameweeks')
         for w in range(weeks):
@@ -179,16 +185,19 @@ class FullGameweeks(unittest.TestCase):
                 c.execute("INSERT INTO fixtures VALUES(?,'H','A',?,'FT',1,0)", (fid, f'2026-09-{w * 5 + 1:02d}T15:00:00Z'))
                 c.execute('INSERT INTO fixture_gameweeks VALUES(?,2026,?)', (fid, w + 1))
                 if fid != skip:
-                    c.execute('INSERT INTO predictions VALUES(?,?,?,?,0,0)', (ME, fid, 2 if m < 5 else 0, 1))
+                    c.execute('INSERT INTO predictions VALUES(?,?,?,?,0,0)', (ME, fid, 2 if m < right else 0, 1))
         return {k: p for u, k, p, *_ in compute(c, datetime(2026, 10, 5, tzinfo=timezone.utc))}
 
     def test_full_five_right_and_regular(self):
         got = self.got()
-        self.assertEqual((got['full_week'], got['five_right'], got['regular']), ('gw:2026-1', 'gw:2026-1', 'gw:2026-5'))
+        self.assertEqual((got['five_right'], got['regular']), ('gw:2026-1', 'gw:2026-5'))
+        self.assertNotIn('six_right', got)
+
+    def test_super_six_needs_six_right(self):
+        self.assertEqual(self.got(right=6)['six_right'], 'gw:2026-1')
 
     def test_one_missed_match_breaks_that_week(self):
         got = self.got(skip=1)
-        self.assertEqual(got['full_week'], 'gw:2026-2')
         self.assertNotIn('regular', got)
 
 

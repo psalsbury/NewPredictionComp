@@ -54,10 +54,10 @@ function pcAwardCatalogue():array{return [
  'top_season'=>['','Season No. 1','Beat every bot all season','bots','Score more points than every single bot over the whole season.'],
  'beat_sim5'=>['','Beat the Random bots','In a gameweek','easy','Outscore every Random bot in a gameweek.'],
  'beat_sim4'=>['','Beat the Basic bots','In a gameweek','easy','Outscore every Basic bot in a gameweek.'],
- 'full_week'=>['✅','Full house','Pick every match in a gameweek','easy','Make a prediction for every match in a gameweek.'],
  'first_exact'=>['⚽','Bullseye','Your first exact score','easy','Get an exact score for the first time.'],
- 'called_draw'=>['🤝','Called the draw','Predict a draw correctly','easy','Predict a draw in a match that ends level.'],
  'five_right'=>['🖐️','High five','5 right results in a gameweek','easy','Get five or more results right in one gameweek.'],
+ 'six_right'=>['🎲','Super six','6 right results in a gameweek','easy','Get six or more results right in one gameweek.'],
+ 'double_top'=>['✌️','Double top','2 exact scores in a gameweek','easy','Get two or more exact scores in one gameweek.'],
  'on_a_roll'=>['🎳','On a roll','4 right results in a row','easy','Get four of your predictions right in a row.'],
  'joker_right'=>['😄','Joker joy','Right result on your joker','easy','Get the result right on your joker match.'],
  'beat_sim3'=>['','Beat the Standard bots','In a gameweek','medium','Outscore every Standard bot in a gameweek.'],
@@ -78,7 +78,7 @@ function pcAwardCatalogue():array{return [
  'month_shot'=>['🎯','Exact score of the month','The boldest correct score','hard','Call the most unlikely exact score of the month.'],
 ];}
 // Easy awards given once; the awards page shows them, recaps and other players' short lists leave them out.
-const PC_FIRST_AWARDS=['full_week','first_exact','called_draw','five_right','on_a_roll','joker_right'];
+const PC_FIRST_AWARDS=['first_exact','five_right','six_right','double_top','on_a_roll','joker_right'];
 // How far a player is towards the awards that count up: key => [so far, needed].
 function pcAwardProgress(PDO $db,int $uid,array $won):array{
  if($uid<1)return [];

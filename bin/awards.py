@@ -22,8 +22,9 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
                                           necessarily in a row; counted over all seasons
   shock        😲 Shock caller            right result that had a 1 in 4 chance or less (pre-kick-off price of 4 or more)
 Given once each, the first time a player gets there:
-  first_exact, called_draw, joker_right, on_a_roll (4 right results running), exact_10 (10 exact scores),
-  five_right (5 right in a gameweek), full_week (every match picked), regular (5 full weeks)
+  first_exact, joker_right, on_a_roll (4 right results running), exact_10 (10 exact scores),
+  five_right, six_right (5 / 6 right in a gameweek), double_top (2 exact scores in a gameweek),
+  regular (every match picked in 5 gameweeks)
 
 Points for the gameweek/month awards are competition points (predictions.points, joker included);
 the accuracy awards use the raw 5/3/0 rule from bin/scoring.py.
@@ -158,8 +159,6 @@ def compute(c, now):
                 once(uid, 'first_exact', f, '⚽ Bullseye', match)
                 if exact_total[uid] == 10:
                     once(uid, 'exact_10', f, '🔟 Perfect ten', f'10 exact scores, the tenth from {match}')
-            if side == 0:
-                once(uid, 'called_draw', f, '🤝 Called the draw', match)
             if p['joker']:
                 once(uid, 'joker_right', f, '😄 Joker joy', match)
             if run[uid] == 4:
@@ -203,11 +202,14 @@ def compute(c, now):
             if exact[uid] >= 3:
                 awards.append((uid, 'hat_trick', period, '🔥 Hat-trick', f'Gameweek {gw} · {exact[uid]} exact scores', None))
             week = {'season': season, 'gameweek': gw, 'id': None}
+            if exact[uid] >= 2:
+                once(uid, 'double_top', week, '✌️ Double top', f'Gameweek {gw} · {exact[uid]} exact scores')
+            if correct[uid] >= 6:
+                once(uid, 'six_right', week, '🎲 Super six', f'Gameweek {gw} · {correct[uid]} right results')
             if correct[uid] >= 5:
                 once(uid, 'five_right', week, '🖐️ High five', f'Gameweek {gw} · {correct[uid]} right results')
             if picks[uid] >= 8 and picks[uid] == len(fids):
                 full_weeks[uid] += 1
-                once(uid, 'full_week', week, '✅ Full house', f'Gameweek {gw} · all {picks[uid]} matches picked')
                 if full_weeks[uid] == 5:
                     once(uid, 'regular', week, '📅 Regular', f'Five full gameweeks, reached in gameweek {gw}')
             if picks[uid] >= 8 and picks[uid] == len(fids) and correct[uid] == picks[uid]:
