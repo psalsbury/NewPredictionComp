@@ -166,3 +166,9 @@ body>.footer p{max-width:900px;margin:8px auto}
 .addbot button:disabled,.managerow button:disabled{opacity:.55;cursor:wait}
 .leaguemanager #friendBotMessage{margin:12px 0 0}.leaguemanager #friendBotMessage:empty{display:none}
 @media(max-width:480px){.addbot{grid-template-columns:minmax(0,1fr) auto}.addbot label{grid-column:1/-1}}
+/* FA Cup bar lines up with the boxes around it; each reminder's × has its own space beside the button. */
+body.home-screen .cupbanner{margin:0 24px 16px;padding:8px 18px;border-radius:12px}
+body.home-screen .remindernudge{margin:0 24px 16px}
+body.home-screen .guestnudge .closex,body.home-screen .remindernudgeclose{top:0!important;right:0!important;width:44px;height:44px;padding:0;line-height:44px;font-size:24px}
+@media(min-width:721px){body.home-screen .guestnudge,body.home-screen .remindernudge{padding-right:56px}}
+@media(max-width:720px){body.home-screen .cupbanner{margin:0 12px 14px;padding:8px 14px}body.home-screen .remindernudge{margin:0 12px 14px}}
