@@ -29,15 +29,23 @@ function pcAwardsGrouped(array $awards):array{
  return array_values(array_map(function(array $g){$names=[];foreach($g as $a)$names[$a['display_name']]=($names[$a['display_name']]??0)+1;
   return ['display_name'=>pcNames(array_map(fn($n,$c)=>$n.($c>1?' ×'.$c:''),array_map('strval',array_keys($names)),$names)),'detail'=>count($g)===1?$g[0]['detail']:count($names).' players']+$g[0];},$by));
 }
-// One small label per award: "×2" for repeats, or the winner's name in a recap. The full detail is on /awards.
-function pcAwardBadge(array $a,bool $withName=false,int $times=1):string{
- $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
- return '<li class="awardbadge award-'.$e($a['award']).'" title="'.$e($a['detail']).'"><b>'.pcAwardArt($a['award'],22).$e($a['label']).($times>1?' <i>×'.$times.'</i>':'').'</b>'.($withName?'<small>'.$e($a['display_name']).'</small>':'').'</li>';
+// One tile per award, all the same size: picture, name, then who won it (or $note). Tapping it opens the award's
+// description on top of the page (assets/award-pop.js), or on /awards without JavaScript.
+function pcAwardBadge(array $a,string $note=''):string{
+ $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');$k=(string)$a['award'];
+ return '<li><a class="awardbadge" href="/awards?award='.$e($k).'" data-award-pop="'.$e($k).'" aria-haspopup="dialog">'.pcAwardIcon($k,40).'<b>'.$e(pcAwardCatalogue()[$k][1]??$a['label']).'</b>'.($note!==''?'<small>'.$e($note).'</small>':'').'</a></li>';
 }
-function pcAwardsHtml(array $awards,string $title='Your awards',string $empty=''):string{
- if(!$awards&&$empty==='')return '';
- $n=array_count_values(array_column($awards,'award'));$first=[];foreach($awards as $a)$first[$a['award']]??=$a;
- return '<section class="awardsbox"><h3>'.htmlspecialchars($title).' <a href="/awards">See all →</a></h3>'.($awards?'<ul class="awardlist">'.implode('',array_map(fn($a)=>pcAwardBadge($a,false,$n[$a['award']]),$first)).'</ul>':'<p class="awardsempty">'.htmlspecialchars($empty).'</p>').'</section>';
+// The pop-up with the full story of one award. $won, $winners, $race and $progress come from the helpers below.
+function pcAwardPopup(string $k,array $won,array $winners,array $race,array $progress,string $player):string{
+ $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
+ [,$name,,$group,$how]=pcAwardCatalogue()[$k];$mine=$won[$k]??[];$n=count($mine);$holders=(int)($winners[$k]??0);
+ $h='<dialog id="award-'.$k.'" class="awardpop'.($group==='bots'?' botspop':'').'" aria-labelledby="award-'.$k.'-name"><div class="award"><button type="button" class="awardclose" aria-label="Close">×</button><div class="awardart">'.pcAwardIcon($k).'</div><h2 id="award-'.$k.'-name">'.$e($name).'</h2><p>'.$e($how).'</p>';
+ if(isset($race[$k])){$r=$race[$k];$h.='<p class="awardrace">'.$e($r['label']).': '.($r['me']!==null?'you <b>'.$r['me'].'</b>, ':'').$e($r['who']).' <b>'.$r['bot'].'</b></p>';}
+ if(!$n&&isset($progress[$k]))$h.='<p class="awardrace">You: <b>'.min($progress[$k][0],$progress[$k][1]).'</b> of '.$progress[$k][1].'</p>';
+ if($n){$h.='<h3>You won it</h3><ul>';foreach($mine as $a)$h.='<li>'.$e($a['detail']).'</li>';$h.='</ul>';}
+ $h.='<p class="awardholders">'.($holders?'Won by '.$holders.' player'.($holders===1?'':'s'):'Nobody has won this yet').'</p>';
+ if($n)$h.='<button type="button" class="sharecardbtn" data-card="award" data-player="'.$e($player).'" data-award="'.$e($group==='bots'?'Top of the Bots: '.$name:$name).'" data-detail="'.$e($mine[0]['detail']).'" data-how="'.$e($how).'">Share</button>';
+ return $h.'</div></dialog>';
 }
 // Every award there is, in the order the awards page shows them: key => [icon, name, a few words, group, how to win it].
 function pcAwardCatalogue():array{return [

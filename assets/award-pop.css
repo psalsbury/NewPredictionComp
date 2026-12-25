@@ -1,0 +1,19 @@
+/* An award's description, opened over any page by assets/award-pop.js */
+.awardpop,.awardpop *{box-sizing:border-box}
+.awardpop .awardart{display:grid;place-items:center}
+.awardpop .awardemoji{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:var(--ink-3);font-size:48px;line-height:1}
+.awardclose:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* Pop-up with the full story of one award */
+.awardpop{width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 40px);margin:auto;padding:0;overflow-y:auto;border:1px solid var(--line);border-radius:18px;background:var(--ink-1);color:var(--text)}
+.awardpop::backdrop{background:rgba(3,8,13,.72)}
+.awardpop .award{position:relative;padding:26px 22px 24px;text-align:center}
+.awardpop .awardart{height:132px;margin-bottom:12px}.awardpop .awardart svg{width:132px;height:132px}
+.awardpop h2{margin:0 0 6px;font:700 28px/1.1 var(--display,inherit);text-transform:uppercase}
+.awardpop h3{margin:16px 0 4px;font-size:15px;color:var(--gold)}
+.awardpop p{margin:0;font-size:16px;line-height:1.45;color:var(--text-2)}
+.awardpop p.awardrace{margin-top:12px}.awardrace b{color:var(--text)}
+.awardpop ul{margin:0;padding:0;list-style:none}.awardpop li{margin:0;padding:3px 0;font-size:15px}
+.awardpop p.awardholders{margin-top:14px;font-size:14px;color:var(--text-3)}
+.awardclose{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--text-2);font-size:28px;line-height:1;cursor:pointer}
+.awardpop .sharecardbtn{min-height:44px;margin-top:16px;padding:6px 26px;border:1px solid var(--gold-line);border-radius:10px;background:transparent;color:var(--gold);font:700 15px var(--font,inherit);cursor:pointer}
+.botspop{background:#22123f;border-color:#4a3278}

@@ -115,13 +115,18 @@
 /* Awards (bin/awards.py, inc/awards.php) */
 .awardsbox{margin:0 0 16px}
 .awardsbox h3{margin:0 0 8px;font-size:15px}
-.awardlist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.awardbadge{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid rgba(255,200,87,.35);border-radius:10px;background:rgba(255,200,87,.07);min-width:0;max-width:100%}
-.awardbadge b{font-size:13px;color:#ffd27a}
-.awardbadge small{font-size:11px;color:var(--text-2,#9cabbc);line-height:1.35}
+.awardlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+.s1card>.awardlist{margin-top:12px}
+.awardlist li{display:flex;min-width:0;margin:0;padding:0}
+.awardbadge{display:flex;flex:1;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:128px;padding:13px 8px 11px;border:1px solid var(--gold-line,rgba(244,197,66,.32));border-radius:12px;background:var(--ink-2,#161e2a);color:var(--text,#eef5f8);text-align:center;text-decoration:none}
+.awardbadge,.awardbadge:hover{text-decoration:none!important}.awardbadge:hover{background:var(--ink-3,#1e2836)}
+.awardbadge svg,.awardbadge .awardemoji{flex:none;width:40px;height:40px;margin:0 0 4px}
+.awardbadge .awardemoji{display:grid;place-items:center;font-size:30px;line-height:1}
+.awardbadge b{font:700 17px/1.15 var(--display,system-ui)}
+.awardbadge small{max-width:100%;font-size:13px;line-height:1.35;color:var(--text-2,#9cabbc);overflow-wrap:anywhere}
+@media(max-width:720px){.awardlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .awardsempty{font-size:13px;color:var(--text-2,#9cabbc);margin:0}
-.playerawards{margin:0 0 12px}
-.awardbadge b .topbots{width:20px;height:20px;margin-right:6px;vertical-align:-4px}
+/* In a player's pop-up: one row of equal tiles to swipe, so their predictions stay in view */
+.playerawards{display:flex;gap:8px;margin:0 0 12px;padding-bottom:6px;overflow-x:auto}.playerawards li{flex:0 0 148px}
 .awardsbox h3 a{margin-left:8px;font:600 13px var(--font,system-ui);letter-spacing:0;text-transform:none;color:var(--gold,#78d7cf);text-decoration:none}
 .awardsbox h3 a:hover{text-decoration:underline}
-.awardbadge b{display:flex;align-items:center;gap:6px;white-space:nowrap}.awardbadge b svg{flex:none;width:20px;height:20px;margin:0}.awardbadge i{font-style:normal;color:var(--text,#eef5f8)}
