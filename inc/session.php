@@ -25,9 +25,13 @@ function pc_user_from_cookie(PDO $db,bool $upgrade=false):?array{
  return $u;
 }
 // Signs this device in as $userId with a new device login; returns the session id.
+// Phone notifications belong to the login that asked for them (push_tokens.session_hash), so they stop when it ends.
+function pc_drop_push(PDO $db,string $where,array $params):void{
+ try{$db->prepare('DELETE FROM push_tokens WHERE '.$where)->execute($params);}catch(PDOException $e){} // table not made yet
+}
 function pc_start_session(PDO $db,int $userId,bool $dropCurrent=true):int{
  $old=(string)($_COOKIE['pc_token']??'');
- if($dropCurrent&&str_starts_with($old,'s_'))$db->prepare('DELETE FROM user_sessions WHERE token_hash=?')->execute([pc_session_hash($old)]);
+ if($dropCurrent&&str_starts_with($old,'s_')){$db->prepare('DELETE FROM user_sessions WHERE token_hash=?')->execute([pc_session_hash($old)]);pc_drop_push($db,'session_hash=?',[pc_session_hash($old)]);}
  $raw='s_'.bin2hex(random_bytes(32));
  $db->prepare('INSERT INTO user_sessions(token_hash,user_id,user_agent) VALUES(?,?,?)')->execute([pc_session_hash($raw),$userId,substr((string)($_SERVER['HTTP_USER_AGENT']??''),0,200)]);
  pc_set_cookie($raw,time()+31536000*3);return (int)$db->lastInsertId();
@@ -35,14 +39,16 @@ function pc_start_session(PDO $db,int $userId,bool $dropCurrent=true):int{
 // Sign out this device: delete its login, replace users.token (old-style cookie copies stop working), clear the cookie.
 function pc_end_session(PDO $db,int $userId):void{
  $raw=(string)($_COOKIE['pc_token']??'');
- if(str_starts_with($raw,'s_'))$db->prepare('DELETE FROM user_sessions WHERE token_hash=?')->execute([pc_session_hash($raw)]);
+ if(str_starts_with($raw,'s_')){$db->prepare('DELETE FROM user_sessions WHERE token_hash=?')->execute([pc_session_hash($raw)]);pc_drop_push($db,'session_hash=?',[pc_session_hash($raw)]);}
  if($userId>0)$db->prepare('UPDATE users SET token=? WHERE id=?')->execute([bin2hex(random_bytes(16)),$userId]);
  pc_set_cookie('',time()-3600);
 }
 // After a password change: sign out every other device and old-style cookie copies.
 function pc_end_other_sessions(PDO $db,int $userId):void{
  $raw=(string)($_COOKIE['pc_token']??'');
- $db->prepare('DELETE FROM user_sessions WHERE user_id=? AND token_hash<>?')->execute([$userId,str_starts_with($raw,'s_')?pc_session_hash($raw):'']);
+ $keep=str_starts_with($raw,'s_')?pc_session_hash($raw):'';
+ $db->prepare('DELETE FROM user_sessions WHERE user_id=? AND token_hash<>?')->execute([$userId,$keep]);
+ pc_drop_push($db,"user_id=? AND COALESCE(session_hash,'')<>?",[$userId,$keep]);
  $db->prepare('UPDATE users SET token=? WHERE id=?')->execute([bin2hex(random_bytes(16)),$userId]);
 }
 // CSRF token: an HMAC of a long-lived random browser cookie (pc_bid). It doesn't change when the player

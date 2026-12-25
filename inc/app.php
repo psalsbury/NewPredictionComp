@@ -105,8 +105,8 @@ function pc_app_api(PDO $db,array $user,int $uid,string $api,array $in):void{
   $tok=preg_replace('/[^a-f0-9]/','',strtolower((string)($in['token']??'')));
   if(strlen($tok)<32||strlen($tok)>200){http_response_code(400);echo json_encode(['ok'=>false,'error'=>'Bad token']);exit;}
   pc_app_tables($db);
-  $db->prepare("INSERT INTO push_tokens(token,user_id,platform,created_at,last_seen) VALUES(?,?,'ios',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
-   ON CONFLICT(token) DO UPDATE SET user_id=excluded.user_id,last_seen=CURRENT_TIMESTAMP")->execute([$tok,$uid]);
+  $db->prepare("INSERT INTO push_tokens(token,user_id,platform,created_at,last_seen,session_hash) VALUES(?,?,'ios',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?)
+   ON CONFLICT(token) DO UPDATE SET user_id=excluded.user_id,last_seen=CURRENT_TIMESTAMP,session_hash=excluded.session_hash")->execute([$tok,$uid,pc_session_hash((string)($_COOKIE['pc_token']??''))]);
   echo json_encode(['ok'=>true]);exit;
  }
  // Home Screen widget: the app stores this token in the shared App Group; the widget fetches ?api=widget&wt=TOKEN.
@@ -128,7 +128,8 @@ function pc_app_api(PDO $db,array $user,int $uid,string $api,array $in):void{
 /** Tables for the app's push notifications (created on first use). users.widget_token is added by the setup migration. */
 function pc_app_tables(PDO $db):void{
  static $done=false;if($done)return;$done=true;
- $db->exec('CREATE TABLE IF NOT EXISTS push_tokens(token TEXT PRIMARY KEY,user_id INTEGER NOT NULL,platform TEXT NOT NULL,created_at TEXT,last_seen TEXT)');
+ $db->exec('CREATE TABLE IF NOT EXISTS push_tokens(token TEXT PRIMARY KEY,user_id INTEGER NOT NULL,platform TEXT NOT NULL,created_at TEXT,last_seen TEXT,session_hash TEXT)');
+ if(!in_array('session_hash',$db->query('PRAGMA table_info(push_tokens)')->fetchAll(PDO::FETCH_COLUMN,1),true))$db->exec('ALTER TABLE push_tokens ADD COLUMN session_hash TEXT');
  $db->exec('CREATE INDEX IF NOT EXISTS push_tokens_user ON push_tokens(user_id)');
  $db->exec('CREATE TABLE IF NOT EXISTS push_log(user_id INTEGER NOT NULL,kind TEXT NOT NULL,ref TEXT NOT NULL,sent_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,kind,ref))');
 }

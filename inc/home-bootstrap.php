@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Database, the current player (from the pc_token cookie) and shared helpers.
-session_start();
+session_start(['cookie_secure'=>true,'cookie_httponly'=>true,'cookie_samesite'=>'Lax']);
 $db=new PDO('sqlite:'.pc_db_path());$db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
 function pc_front_result(array $f,?array $pick,?array $live=null):string{
  $finished=in_array($f['status'],['FT','AET','PEN'],true)&&$f['home_score']!==null&&$f['away_score']!==null;

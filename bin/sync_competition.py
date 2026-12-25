@@ -79,23 +79,21 @@ def refresh_published(c,season):
  fixtures=published_fixtures(season,c)
  for home,away in fixtures:
   register_team(c,home);register_team(c,away)
- now=datetime.now(timezone.utc);added=updated=0
+ now=datetime.now(timezone.utc);added=0
  for (home,away),kick in fixtures.items():
   if datetime.fromisoformat(kick.replace('Z','+00:00'))<=now: continue
   rows=[(fid,external,status) for fid,h,a,external,status in c.execute("SELECT id,home,away,external_id,status FROM fixtures WHERE kickoff_utc>=? AND kickoff_utc<?",(f'{season}-07-01',f'{season+1}-07-01')) if canonical(h)==home and canonical(a)==away]
   if len(rows)>1: raise RuntimeError(f'Ambiguous existing pairing: {home} v {away}')
   if rows:
-   fid,external,status=rows[0]
-   if status in FINAL or (external is not None and external<900000000): continue
-   c.execute("UPDATE fixtures SET kickoff_utc=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND kickoff_utc<>?",(kick,fid,kick))
-   updated+=c.execute('SELECT changes()').fetchone()[0]
+   # The article isn't updated when a match moves, so it never changes a stored kick-off: kickoff_check.py does that.
+   continue
   else:
    external=900000000+int(hashlib.sha256(f'PL{season}:{home}:{away}'.encode()).hexdigest()[:12],16)
    c.execute("INSERT INTO fixtures(external_id,round,kickoff_utc,home,away,status) VALUES(?,?,?,?,?,'NS')",(external,f'Premier League {season}/{str(season+1)[2:]}',kick,home,away))
    added+=1
  from gameweeks import refresh_gameweeks
  refresh_gameweeks(c,season)
- return added,updated
+ return added
 
 def matching(c,home,away,date):
  for fid,h,a in c.execute("SELECT id,home,away FROM fixtures WHERE substr(kickoff_utc,1,10)=?",(date,)):
@@ -237,10 +235,10 @@ def run_sync():
    else: print('season_refresh_unavailable',str(exc)[:200])
    try:
     c.execute('SAVEPOINT published_refresh')
-    added,changed=refresh_published(c,season)
+    added=refresh_published(c,season)
     c.execute('RELEASE published_refresh')
     c.execute("INSERT INTO sync_meta(key,value) VALUES('published_refresh_success',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP",(datetime.now(timezone.utc).isoformat(),))
-    print('published_season_added',added,'updated',changed)
+    print('published_season_added',added)
    except (RuntimeError,OSError,ValueError,sqlite3.Error) as fallback_exc:
     c.execute('ROLLBACK TO published_refresh');c.execute('RELEASE published_refresh')
     print('published_refresh_unavailable',str(fallback_exc)[:200])

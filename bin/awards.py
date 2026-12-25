@@ -83,8 +83,8 @@ def compute(c, now):
             gws[(f['season'], f['gameweek'])].append(f)
     complete = {}
     for key, fs in gws.items():
-        first = min(when(f['kickoff_utc']) for f in fs)
-        window = [f for f in fs if when(f['kickoff_utc']) <= first + timedelta(days=7)]
+        middle = sorted(when(f['kickoff_utc']) for f in fs)[len(fs) // 2]  # one match brought forward or put back can't shift this
+        window = [f for f in fs if when(f['kickoff_utc']) <= middle + timedelta(days=7)]
         if window and all(final(f) or f['status'] in ('PST', 'CANC', 'ABD') for f in window) and any(final(f) for f in window):
             complete[key] = [f['id'] for f in fs if final(f)]
 

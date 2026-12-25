@@ -19,6 +19,7 @@ function sim1Periods(PDO $db,int $year,string $requested=''):array{
   }
  }
  foreach($options as $key=>$p)if($p['type']==='Week'&&!isset($finishedWeeks[$key]))unset($options[$key]);
+ require_once __DIR__.'/periods.php';if($mapped&&($w=pc_latest_result_gameweek($db))&&isset($finishedWeeks['week:'.$w[0].':'.$w[1]]))$default='week:'.$w[0].':'.$w[1];
  $key=isset($options[$requested])?$requested:($default??'season:'.$year);
  return ['key'=>$key,'selected'=>$options[$key],'options'=>$options];
 }

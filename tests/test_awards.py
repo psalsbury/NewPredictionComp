@@ -120,6 +120,24 @@ class WeeksBeatingTheBots(unittest.TestCase):
         self.assertFalse([x for x in compute(c, datetime(2026, 10, 5, tzinfo=timezone.utc)) if x[1] == 'bots_5'])
 
 
+class MovedMatches(unittest.TestCase):
+    """Three matches in one gameweek; one is moved well away from the other two."""
+    def got(self, kicks, done):
+        c = db({}, weeks=1)
+        c.execute('DELETE FROM fixtures'); c.execute('DELETE FROM fixture_gameweeks')
+        for n, (kick, ft) in enumerate(zip(kicks, done), 1):
+            c.execute('INSERT INTO fixtures VALUES(?,?,?,?,?,?,?)', (n, 'H', 'A', kick + 'T15:00:00Z', 'FT' if ft else 'NS', 9 if ft else None, 9 if ft else None))
+            c.execute('INSERT INTO fixture_gameweeks VALUES(?,2026,1)', (n,))
+            c.executemany('INSERT INTO predictions VALUES(?,?,0,1,?,0)', [(ME, n, 5 if ft else None), (BOT_A, n, 0 if ft else None)])
+        return top(c, '2026-09-28')
+
+    def test_one_match_brought_forward_does_not_finish_the_gameweek(self):
+        self.assertEqual(self.got(['2026-09-01', '2026-10-10', '2026-10-11'], [1, 0, 0]), set())
+
+    def test_one_match_put_back_does_not_hold_it_up(self):
+        self.assertEqual(self.got(['2026-09-12', '2026-09-13', '2026-11-10'], [1, 1, 0]), {(ME, 'top_week', 'gw:2026-1')})
+
+
 class MatchAwards(unittest.TestCase):
     """Every match in db() finishes 9-9; picks are set by hand."""
     def got(self, picks, joker=0, odds=None):

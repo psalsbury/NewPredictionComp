@@ -46,9 +46,11 @@ function pcFormStrip(array $form):string{
 // Starts at the player's first gameweek; pts is null for a week they sat out. [] when there is nothing to show.
 function pcRecentWeeks(PDO $db,int $uid,int $year,int $limit=5):array{
  try{
-  $q=$db->prepare("SELECT g.gameweek gw,MIN(julianday(f.kickoff_utc))<=julianday('now') started,SUM(COALESCE(f.status,'') NOT IN ('FT','AET','PEN')) unplayed,COUNT(p.id) picks,COALESCE(SUM(p.points),0) pts
+  $q=$db->prepare("SELECT g.gameweek gw,SUM(COALESCE(f.status,'') NOT IN ('FT','AET','PEN')) unplayed,COUNT(p.id) picks,COALESCE(SUM(p.points),0) pts
    FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id LEFT JOIN predictions p ON p.fixture_id=f.id AND p.user_id=? WHERE g.season=? AND COALESCE(f.status,'')<>'SIM' GROUP BY g.gameweek ORDER BY g.gameweek");
   $q->execute([$uid,$year]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+  require_once __DIR__.'/periods.php';$spans=pc_gameweek_spans($db,$year); // a match brought forward doesn't start its gameweek
+  foreach($rows as &$r)$r['started']=($spans[(int)$r['gw']]['first']??PHP_INT_MAX)<=time();unset($r);
  }catch(Throwable $e){return [];}
  $latest=0;foreach($rows as $r)if($r['started'])$latest=(int)$r['gw'];
  $out=[];foreach($rows as $r){

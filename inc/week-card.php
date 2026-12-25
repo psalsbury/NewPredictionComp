@@ -3,6 +3,7 @@ declare(strict_types=1);
 // "Share your week": a summary of the player's latest matchweek with results, drawn as an image by assets/week-card.js.
 
 require_once __DIR__.'/scoring.php';
+require_once __DIR__.'/periods.php';
 
 function pcWeekCard(PDO $db, int $uid, array $user, int $season, int $week, array $myLeagues, DateTimeImmutable $seasonStart, DateTimeImmutable $seasonEnd, bool $onlyThisWeek = false): ?array {
     if ($uid < 1) return null;
@@ -28,9 +29,8 @@ function pcWeekCard(PDO $db, int $uid, array $user, int $season, int $week, arra
         // League position for the season: first friend league, else the overall table.
         $place = null;
         // An older week shows the position at the end of that week, not today's.
-        $q = $db->prepare("SELECT MAX(g.gameweek) FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id WHERE g.season=? AND $final");
-        $q->execute([$season]);
-        $upTo = $gw < (int)$q->fetchColumn() ? ' AND f.id IN (SELECT fixture_id FROM fixture_gameweeks WHERE season=' . $season . ' AND gameweek<=' . $gw . ')' : '';
+        $last = pc_latest_result_gameweek($db);
+        $upTo = $last && $last[0] === $season && $gw < $last[1] ? ' AND f.id IN (SELECT fixture_id FROM fixture_gameweeks WHERE season=' . $season . ' AND gameweek<=' . $gw . ')' : '';
         if ($myLeagues) {
             $l = $myLeagues[0];
             // Same rule as flowLeagueStanding(): rank = 1 + members with more points this season.

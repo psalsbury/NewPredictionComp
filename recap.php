@@ -51,8 +51,7 @@ if($period==='month'){
  $label='Season '.$year.'/'.substr((string)($year+1),2);$awardKey='season:'.$year;$botKey='season:'.$year;$pickerKey='season';
 }else{
  // Opens on the latest gameweek with a result; the picker can also open one that has only just started.
- $latest=$db->query("SELECT g.season,g.gameweek FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id WHERE f.status IN ('FT','AET','PEN') AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL AND julianday(f.kickoff_utc)<=julianday('now') ORDER BY g.season DESC,g.gameweek DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC)?:null;
- $year=(int)($latest['season']??pcSeasonYear());$gw=(int)($latest['gameweek']??0);
+ [$year,$gw]=pc_latest_result_gameweek($db)??[pcSeasonYear(),0];
  if(isset($_GET['week'])){
   if(!is_string($_GET['week'])||!ctype_digit($_GET['week']))$missing();
   $gw=(int)$_GET['week'];if(isset($_GET['season'])){if(!is_string($_GET['season'])||!preg_match('/^20[0-9]{2}$/D',$_GET['season']))$missing();$year=(int)$_GET['season'];}

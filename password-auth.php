@@ -18,6 +18,14 @@ function pc_suggest_name(PDO $db):string{
  }
  return 'Player'.random_int(1000,9999);
 }
+/* At most 8 new players an hour and 30 a day from one connection, guests and email sign-ups together. Returns the key to record. */
+function pc_signup_limit(PDO $db):string{
+ $ip=hash('sha256','guest|'.($_SERVER['REMOTE_ADDR']??''));$now=time();
+ $db->prepare('DELETE FROM guest_signups WHERE created_at<?')->execute([$now-86400]);
+ $q=$db->prepare('SELECT SUM(created_at>=?),COUNT(*) FROM guest_signups WHERE ip_hash=?');$q->execute([$now-3600,$ip]);[$hour,$day]=array_map('intval',$q->fetch(PDO::FETCH_NUM));
+ if($hour>=8||$day>=30)pc_auth_error(429,'Lots of new players have joined from this connection. Please try again later.');
+ return $ip;
+}
 /* Guest play: a visitor confirms a display name and their browser token becomes a player.
  * No email is needed, but guests are only listed on the global table once they have
  * predicted in two different matchweeks (see pc_listed_sql), or as soon as they add an email. */
@@ -29,10 +37,7 @@ function pc_guest_api(PDO $db,int $uid,string $token,string $action,array $in):v
  if(!preg_match('/^[a-f0-9]{32}$/',$token))pc_auth_error(400,'Please allow cookies for PredictionComp, then refresh the page.');
  $name=trim((string)preg_replace('/\s+/u',' ',(string)($in['name']??'')));
  if($nameError=pc_display_name_error($db,$name))pc_auth_error($nameError[0],$nameError[1]);
- $ip=hash('sha256','guest|'.($_SERVER['REMOTE_ADDR']??''));$now=time();
- $db->prepare('DELETE FROM guest_signups WHERE created_at<?')->execute([$now-86400]);
- $q=$db->prepare('SELECT SUM(created_at>=?),COUNT(*) FROM guest_signups WHERE ip_hash=?');$q->execute([$now-3600,$ip]);[$hour,$day]=array_map('intval',$q->fetch(PDO::FETCH_NUM));
- if($hour>=8||$day>=30)pc_auth_error(429,'Lots of new players have joined from this connection. Please try again later, or register with email.');
+ $ip=pc_signup_limit($db);$now=time();
  $db->prepare('INSERT INTO users(token,display_name,guest_since,onboarding_seen) VALUES(?,?,CURRENT_TIMESTAMP,1)')->execute([$token,$name]);
  $db->prepare('INSERT INTO guest_signups(ip_hash,created_at) VALUES(?,?)')->execute([$ip,$now]);
  session_regenerate_id(true);echo json_encode(['ok'=>true,'name'=>$name]);exit;
@@ -68,7 +73,9 @@ function pc_password_api(PDO $db,array $user,int $uid,string $action,array $in):
    if($existing)pc_auth_error(409,'That email already has an account. Sign in or reset your password.');
    $name=trim((string)($in['name']??''));
    if($nameError=pc_display_name_error($db,$name))pc_auth_error($nameError[0],$nameError[1]);
+   $ip=pc_signup_limit($db);
    $newToken=token();$db->prepare('INSERT INTO users(token,display_name,email,password_hash,onboarding_seen) VALUES(?,?,?,?,0)')->execute([$newToken,$name,$email,password_hash($password,PASSWORD_DEFAULT)]);
+   $db->prepare('INSERT INTO guest_signups(ip_hash,created_at) VALUES(?,?)')->execute([$ip,time()]);
    session_regenerate_id(true);pc_cookie($newToken);pc_join_pending($db,$newToken);
   }
  }

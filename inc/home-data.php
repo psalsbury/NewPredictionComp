@@ -3,20 +3,20 @@ declare(strict_types=1);
 // Everything the homepage template needs: fixtures, picks, history, leaderboards.
 // Browse complete official matchweeks, including rearranged fixtures.
 $fixtureSeason=pcSeasonYear();
-$q=$db->prepare('SELECT g.gameweek,MIN(julianday(f.kickoff_utc)) first_day,MAX(julianday(f.kickoff_utc)) last_day FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id WHERE g.season=? GROUP BY g.gameweek ORDER BY g.gameweek');
-$q->execute([$fixtureSeason]);$fixtureWeeks=$q->fetchAll(PDO::FETCH_ASSOC);
-$weekNumbers=array_map(fn($w)=>(int)$w['gameweek'],$fixtureWeeks);
+require_once PC_ROOT.'/inc/periods.php';
+$fixtureWeeks=pc_gameweek_spans($db,$fixtureSeason);$weekNumbers=array_keys($fixtureWeeks);
 $q=$db->prepare("SELECT g.gameweek FROM fixtures f JOIN fixture_gameweeks g ON g.fixture_id=f.id WHERE g.season=? AND julianday(f.kickoff_utc)>julianday('now') AND COALESCE(f.status,'NS') NOT IN ('FT','AET','PEN','CANC','ABD','SIM') ORDER BY julianday(f.kickoff_utc),f.id LIMIT 1");
 $q->execute([$fixtureSeason]);$defaultWeek=(int)($q->fetchColumn()?:end($weekNumbers));
 // Keep the current official gameweek on the home screen through the UK
 // calendar day of its final fixture. Move to the next gameweek tomorrow,
 // not immediately when the last match kicks off or finishes.
 $todayUK=(new DateTimeImmutable('now',new DateTimeZone('Europe/London')))->format('Y-m-d');
-$activeWeek=null;
-foreach($fixtureWeeks as $weekRow){
- $firstUK=(new DateTimeImmutable('@'.(int)round(((float)$weekRow['first_day']-2440587.5)*86400)))->setTimezone(new DateTimeZone('Europe/London'))->format('Y-m-d');
- $lastUK=(new DateTimeImmutable('@'.(int)round(((float)$weekRow['last_day']-2440587.5)*86400)))->setTimezone(new DateTimeZone('Europe/London'))->format('Y-m-d');
- if($firstUK<=$todayUK && $lastUK>=$todayUK){$activeWeek=(int)$weekRow['gameweek'];break;}
+$activeWeek=null;$ukDay=fn(int $t)=>(new DateTimeImmutable('@'.$t))->setTimezone(new DateTimeZone('Europe/London'))->format('Y-m-d');
+foreach($fixtureWeeks as $weekNumber=>$span)if($ukDay($span['first'])<=$todayUK&&$ukDay($span['last'])>=$todayUK){$activeWeek=$weekNumber;break;}
+// Between gameweeks, a moved match keeps its own gameweek on screen on the day it is played.
+if($activeWeek===null){
+ $q=$db->prepare("SELECT g.gameweek,f.kickoff_utc FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id WHERE g.season=? AND ABS(julianday(f.kickoff_utc)-julianday('now'))<2 AND COALESCE(f.status,'NS') NOT IN ('PST','CANC','ABD') ORDER BY julianday(f.kickoff_utc)");
+ $q->execute([$fixtureSeason]);foreach($q as $r)if($ukDay((new DateTimeImmutable($r['kickoff_utc'],new DateTimeZone('UTC')))->getTimestamp())===$todayUK){$activeWeek=(int)$r['gameweek'];break;}
 }
 if($activeWeek!==null)$defaultWeek=$activeWeek;
 $selectedFixtureWeek=(int)($_GET['matchweek']??$defaultWeek);

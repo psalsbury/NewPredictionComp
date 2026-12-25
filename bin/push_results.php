@@ -15,6 +15,7 @@ $db = new PDO('sqlite:/var/lib/predictioncomp/predictioncomp.sqlite');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec('PRAGMA busy_timeout=5000');
 require PC_ROOT . '/inc/app.php';
+require_once PC_ROOT . '/inc/periods.php';
 pc_app_tables($db);
 
 function apns_jwt(array $cfg): string {
@@ -62,12 +63,9 @@ if (($argv[1] ?? '') === '--test') {
     echo "sent to $n device(s)\n"; exit(0);
 }
 
-// Matchweeks whose matches have all finished and been scored, in the last 3 days
-$weeks = $db->query("SELECT g.season, g.gameweek, MAX(f.kickoff_utc) last FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id
-  GROUP BY g.season, g.gameweek
-  HAVING SUM(CASE WHEN COALESCE(f.status,'NS') IN ('PST','CANC','ABD') THEN 0 WHEN f.status='FT' AND f.home_score IS NOT NULL THEN 0 ELSE 1 END)=0
-   AND julianday(MAX(f.kickoff_utc)) > julianday('now','-3 days')")->fetchAll(PDO::FETCH_ASSOC);
-foreach ($weeks as $w) {
+// Matchweeks that finished in the last 3 days (a match moved well away from the rest doesn't hold them up)
+foreach (pc_just_finished_gameweeks($db) as [$season, $gameweek]) {
+    $w = ['season' => $season, 'gameweek' => $gameweek];
     $ref = $w['season'] . '-' . $w['gameweek'];
     $unscored = $db->prepare("SELECT COUNT(*) FROM predictions p JOIN fixture_gameweeks g ON g.fixture_id=p.fixture_id JOIN fixtures f ON f.id=p.fixture_id
       WHERE g.season=? AND g.gameweek=? AND f.status='FT' AND p.points IS NULL");
@@ -87,6 +85,8 @@ foreach ($weeks as $w) {
                 . ($l['movement'] > 0 ? ' (up ' . $l['movement'] . ')' : ($l['movement'] < 0 ? ' (down ' . abs($l['movement']) . ')' : '')) . '.';
         }
         $n = send_user($db, $cfg, $uid, 'Matchweek ' . $w['gameweek'] . ' results', $body);
+        // Nothing got through but the phone is still registered: leave it unlogged, so the next run tries again.
+        if ($n < 1) { $left = $db->prepare('SELECT 1 FROM push_tokens WHERE user_id=?'); $left->execute([$uid]); if ($left->fetchColumn()) continue; }
         $db->prepare("INSERT OR IGNORE INTO push_log(user_id,kind,ref) VALUES(?,'gw_result',?)")->execute([$uid, $ref]);
         echo date('c') . " gw $ref user $uid: $n sent: $body\n";
     }

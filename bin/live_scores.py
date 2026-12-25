@@ -53,6 +53,7 @@ def main():
                 state = kind.get('state')  # pre / in / post
                 if state not in ('in', 'post'):
                     continue
+                off = any(w in kind.get('name', '') for w in ('POSTPONED', 'CANCEL', 'ABANDONED', 'SUSPENDED'))  # not full time
                 teams = {x.get('homeAway'): x for x in comp.get('competitors', [])}
                 if 'home' not in teams or 'away' not in teams:
                     continue
@@ -62,6 +63,9 @@ def main():
                 h, a = canon(teams['home']['team']['displayName']), canon(teams['away']['team']['displayName'])
                 fid = next((f for f, fh, fa in fixtures if canon(fh) == h and canon(fa) == a), None)
                 if fid is None:
+                    continue
+                if off:
+                    c.execute('DELETE FROM live_scores WHERE fixture_id=?', (fid,))
                     continue
                 name = kind.get('name', '')
                 if name == 'STATUS_HALFTIME':
