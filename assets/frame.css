@@ -49,8 +49,8 @@ body>footer.sitefoot.sitefoot{box-sizing:border-box;width:100%;max-width:980px;m
  .matchday-games:not(.columns *)>.matchodds:last-child{border-bottom:0}
  .matchday-games:not(.columns *)>.matchodds .oddskey,.historyrow .matchodds .oddskey{display:none!important}
 
- /* My results: two matches side by side */
- .historylist:not([hidden]):has(>.historyrow){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+ /* My results: two matches side by side. Not the pop-up of a player's picks, which is too narrow for two */
+ .historylist:not(#playerResultsList):not([hidden]):has(>.historyrow){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
  .historylist>:not(.historyrow){grid-column:1/-1}
  .historylist>.historyround{margin:16px 0 0;font:700 21px/1.2 var(--display);text-transform:uppercase;color:var(--text)}
  .historylist>.historyround:after{height:1px;background:var(--line)}
@@ -81,3 +81,21 @@ body>footer.sitefoot.sitefoot{box-sizing:border-box;width:100%;max-width:980px;m
 #profileDialog select{font-family:var(--font)}
 #profileDialog select,.cupleague select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a8b3c3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
 #profileDialog .pageback,#authDialog .pageback{color:var(--gold)}
+
+/* Pop-ups: one match under another, and quiet scroll bars */
+#playerResultsList>.historyrow.historyrow{margin:0 0 10px}
+#playerResultsList>.historyround{margin:4px 0 10px}
+dialog,dialog *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* Sign-in inside My results: the same form-sized column as the account page */
+body main.resultspage #authDialog .profilemodal{max-width:480px;margin-inline:auto}
+/* Small phones: keep club and player names whole */
+@media(max-width:500px){.liverows.liverows .lname .simbadge.simbadge{display:none!important}}
+@media(max-width:360px){
+ #predict .fixture.mc .team .clubnamelink{font-size:12px;letter-spacing:-.2px}
+ .livetable.livetable{padding-inline:10px}
+ .liverows.liverows li{grid-template-columns:18px 28px minmax(0,1fr) 26px 30px;gap:4px;padding-inline:2px}
+ .bltable{font-size:13px}.bltable th,.bltable td{padding-inline:3px}
+ .historyround.historyround{font-size:17px}
+ .botsplit.botsplit small{white-space:normal}
+ .cupside{gap:6px}.cupside strong{font-size:14px}.cupcrest{width:24px;height:24px}.cupstep button{width:38px}.cupstep output{width:28px}.cuptie{padding-inline:10px}
+}
