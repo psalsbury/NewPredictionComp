@@ -43,7 +43,7 @@ function pcAwardPopup(string $k,array $won,array $winners,array $race,array $pro
  if(isset($race[$k])){$r=$race[$k];$h.='<p class="awardrace">'.$e($r['label']).': '.($r['me']!==null?'you <b>'.$r['me'].'</b>, ':'').$e($r['who']).' <b>'.$r['bot'].'</b></p>';}
  if(!$n&&isset($progress[$k]))$h.='<p class="awardrace">You: <b>'.min($progress[$k][0],$progress[$k][1]).'</b> of '.$progress[$k][1].'</p>';
  if($n){$h.='<h3>You won it</h3><ul>';foreach($mine as $a)$h.='<li>'.$e($a['detail']).'</li>';$h.='</ul>';}
- $h.='<p class="awardholders">'.($holders?'Won by '.$holders.' player'.($holders===1?'':'s'):'Nobody has won this yet').'</p>';
+ $h.='<p class="awardholders">'.($holders?'Won by '.$holders.' player'.($holders===1?'':'s'):'Nobody has won this yet').'<br>Premier League matches only</p>';
  if($n)$h.='<button type="button" class="sharecardbtn" data-card="award" data-player="'.$e($player).'" data-award="'.$e($group==='bots'?'Top of the Bots: '.$name:$name).'" data-detail="'.$e($mine[0]['detail']).'" data-how="'.$e($how).'">Share</button>';
  return $h.'</div></dialog>';
 }

@@ -3,6 +3,7 @@
 body>footer{max-width:980px;margin:auto;padding:30px 24px}
 .awardcount{margin:0;color:var(--text-2)}.awardcount strong{color:var(--text)}
 .awardcount a{color:var(--gold)}
+.awardnote{margin:12px 0 0;color:var(--text-2);font-size:15px}.awardnote b{color:var(--text);font-weight:600}
 .awardbar{max-width:420px;height:8px;margin-top:12px;border-radius:99px;background:var(--ink-3);overflow:hidden}
 .awardbar span{display:block;height:100%;border-radius:99px;background:var(--gold)}
 .awardgroup{margin-top:34px}
