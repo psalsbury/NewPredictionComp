@@ -15,12 +15,13 @@ function pc_user_from_cookie(PDO $db,bool $upgrade=false):?array{
  $raw=(string)($_COOKIE['pc_token']??'');if($raw==='')return null;
  if(str_starts_with($raw,'s_')){
   $q=$db->prepare('SELECT u.*,s.id session_id,s.last_seen_at session_seen FROM user_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?');
-  $q->execute([pc_session_hash($raw)]);$u=$q->fetch(PDO::FETCH_ASSOC);if(!$u)return null;
+  $q->execute([pc_session_hash($raw)]);$u=$q->fetch(PDO::FETCH_ASSOC);$q->closeCursor();if(!$u)return null;
+  // The read above is closed first: writing while it is open fails at once if another request has just written.
   if(empty($u['session_seen'])||strtotime((string)$u['session_seen'])<time()-3600)
    $db->prepare('UPDATE user_sessions SET last_seen_at=CURRENT_TIMESTAMP WHERE id=?')->execute([(int)$u['session_id']]);
   unset($u['session_seen']);return $u;
  }
- $q=$db->prepare('SELECT * FROM users WHERE token=?');$q->execute([$raw]);$u=$q->fetch(PDO::FETCH_ASSOC);if(!$u)return null;
+ $q=$db->prepare('SELECT * FROM users WHERE token=?');$q->execute([$raw]);$u=$q->fetch(PDO::FETCH_ASSOC);$q->closeCursor();if(!$u)return null;
  if($upgrade&&!headers_sent()){$u['session_id']=pc_start_session($db,(int)$u['id'],false);}
  return $u;
 }

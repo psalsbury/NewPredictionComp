@@ -47,10 +47,10 @@ function pc_apple_claims(string $jwt):?array{
 
 /** Deletes a player and everything linked to them. Leagues they own pass to the longest-standing other member, or go. */
 function pc_delete_account(PDO $db,int $uid):void{
- $db->beginTransaction();
+ $db->exec('BEGIN IMMEDIATE');
  try{
   $u=$db->prepare('SELECT email FROM users WHERE id=? AND COALESCE(is_bot,0)=0');$u->execute([$uid]);$email=$u->fetchColumn();
-  if($email===false){$db->rollBack();return;}
+  if($email===false){$db->exec('ROLLBACK');return;}
   $own=$db->prepare('SELECT id FROM leagues WHERE owner_user_id=?');$own->execute([$uid]);
   foreach($own->fetchAll(PDO::FETCH_COLUMN) as $lid){
    $next=$db->prepare('SELECT m.user_id FROM league_members m JOIN users u ON u.id=m.user_id WHERE m.league_id=? AND m.user_id<>? AND COALESCE(u.is_bot,0)=0 ORDER BY m.joined_at,m.user_id LIMIT 1');
@@ -59,12 +59,10 @@ function pc_delete_account(PDO $db,int $uid):void{
    else{$db->prepare('DELETE FROM league_members WHERE league_id=?')->execute([$lid]);$db->prepare('DELETE FROM leagues WHERE id=?')->execute([$lid]);}
   }
   pc_app_tables($db);
-  foreach(['predictions','cup_predictions','league_members','user_sessions','player_awards','prediction_reminder_log','push_tokens','push_log'] as $table)
-   $db->prepare("DELETE FROM $table WHERE user_id=?")->execute([$uid]);
-  $db->prepare('DELETE FROM auth_magic_links WHERE originating_user_id=?'.($email?' OR LOWER(email)=?':''))->execute($email?[$uid,strtolower((string)$email)]:[$uid]);
-  $db->prepare('DELETE FROM users WHERE id=?')->execute([$uid]);
-  $db->commit();
- }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+  if($email)$db->prepare('DELETE FROM auth_magic_links WHERE LOWER(email)=?')->execute([strtolower((string)$email)]);
+  pc_forget_player($db,$uid);
+  $db->exec('COMMIT');
+ }catch(Throwable $e){try{$db->exec('ROLLBACK');}catch(PDOException $x){}throw $e;}
 }
 
 function pc_app_api(PDO $db,array $user,int $uid,string $api,array $in):void{

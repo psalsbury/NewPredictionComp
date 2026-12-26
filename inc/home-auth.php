@@ -44,7 +44,7 @@ if(isset($_GET['login_token'])){
  // automatically only on the device that asked for the link; elsewhere the player chooses.
  $raw=(string)$_GET['login_token'];$hash=hash('sha256',$raw);
  $s=$db->prepare("SELECT * FROM auth_magic_links WHERE token_hash=? AND used_at IS NULL AND expires_at>datetime('now')");
- $s->execute([$hash]);$link=$s->fetch(PDO::FETCH_ASSOC);
+ $s->execute([$hash]);$link=$s->fetch(PDO::FETCH_ASSOC);$s->closeCursor();
  if(!$link){header('Location: /?auth_error=expired_link');exit;}
  $sameDevice=$uid>0&&(int)$link['originating_user_id']===$uid;
  $isGuest=$uid>0&&empty($user['email'])&&empty($user['google_sub'])&&empty($user['password_hash']);

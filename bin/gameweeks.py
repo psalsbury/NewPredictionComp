@@ -58,8 +58,29 @@ def refresh_gameweeks(db, season, force=False):
             rows.append((stored[pair], season, event, 'https://fantasy.premierleague.com/api/fixtures/', int(time.time())))
     if len(pairs) != 380 or len(stored) != 380 or len(rows) < 370:
         raise RuntimeError('Official membership coverage is incomplete')
+    before = dict(db.execute('SELECT fixture_id,gameweek FROM fixture_gameweeks WHERE season=?', (season,)))
     db.executemany('INSERT OR REPLACE INTO fixture_gameweeks VALUES(?,?,?,?,?)', rows)
+    one_joker_each(db, {fid for fid, _, week, *_ in rows if before.get(fid, week) != week})
     print('official_gameweeks_refreshed', len(rows))
+
+
+def one_joker_each(db, moved):
+    """A joker match moved into a gameweek where the player already has a joker would double two matches.
+    One stays: on a match that has started, else on the one that didn't move, else on the earliest.
+    Returns the jokers taken off."""
+    if not moved or not any(r[1] == 'joker' for r in db.execute('PRAGMA table_info(predictions)')):
+        return 0
+    marks = ','.join('?' * len(moved))
+    held = {}
+    for uid, season, week, fid, started, kick in db.execute(f"""SELECT p.user_id,g.season,g.gameweek,f.id,julianday(f.kickoff_utc)<=julianday('now'),julianday(f.kickoff_utc)
+            FROM predictions p JOIN fixture_gameweeks g ON g.fixture_id=p.fixture_id JOIN fixtures f ON f.id=p.fixture_id
+            WHERE p.joker=1 AND (g.season,g.gameweek) IN (SELECT season,gameweek FROM fixture_gameweeks WHERE fixture_id IN ({marks}))""", list(moved)):
+        held.setdefault((uid, season, week), []).append((not started, fid in moved, kick, fid))
+    extra = [(key[0], fid) for key, jokers in held.items() for *_, fid in sorted(jokers)[1:]]
+    db.executemany('UPDATE predictions SET joker=0 WHERE user_id=? AND fixture_id=?', extra)
+    if extra:
+        print('jokers_removed_after_move', len(extra))
+    return len(extra)
 
 
 def unique_gameweek(slate, used, uid, mutable, alternatives=None):

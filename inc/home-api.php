@@ -79,7 +79,7 @@ if(isset($_GET['api'])){
   if(!pc_csrf_ok($in))pc_auth_error(403,'Please refresh the page and try again.');
   if($uid<1){http_response_code(401);echo json_encode(['ok'=>false,'need_name'=>true,'error'=>'Choose a display name to save your predictions']);exit;}
   $id=(int)($in['fixture_id']??0);$h=max(0,min(15,(int)($in['home']??0)));$a=max(0,min(15,(int)($in['away']??0)));
-  $f=$db->prepare("SELECT kickoff_utc FROM fixtures WHERE id=?");$f->execute([$id]);$kick=$f->fetchColumn();
+  $f=$db->prepare("SELECT kickoff_utc FROM fixtures WHERE id=?");$f->execute([$id]);$kick=$f->fetchColumn();$f->closeCursor();
   if(!$kick||strtotime($kick)<=time()){http_response_code(409);echo json_encode(['ok'=>false,'error'=>'Prediction locked']);exit;}
   $db->beginTransaction();
   try{

@@ -22,7 +22,7 @@ $uk = new DateTimeZone('Europe/London');
 $season = pcSeasonYear();
 $period = (string)($_GET['period'] ?? '');
 if ($period === 'season') { $start = new DateTimeImmutable($season . '-08-01 00:00:00', $uk); $end = $start->modify('+10 months'); }
-elseif (preg_match('/^(\d{4})-(\d{2})$/', $period)) { $start = new DateTimeImmutable($period . '-01 00:00:00', $uk); $end = $start->modify('+1 month'); }
+elseif (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period)) { $start = new DateTimeImmutable($period . '-01 00:00:00', $uk); $end = $start->modify('+1 month'); }
 elseif (preg_match('/^gw\d{1,2}$/', $period)) {
     require_once __DIR__ . '/inc/periods.php';
     $p = pc_period($db, $season, $period); if (!$p) { http_response_code(400); exit; }
