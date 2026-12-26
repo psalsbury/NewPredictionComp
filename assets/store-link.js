@@ -11,14 +11,14 @@
   const a = document.createElement('a');
   a.href = 'https://apps.apple.com/app/id6837495586'; a.target = '_blank'; a.rel = 'noopener';
   a.innerHTML = '<img src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-gb" alt="Download PredictionComp on the App Store" width="120" height="40" style="display:block">';
-  const wide = window.matchMedia('(min-width: 900px)'), room = window.matchMedia('(min-width: 370px)');
+  const wide = window.matchMedia('(min-width: 900px)'), room = window.matchMedia('(min-width: 370px) and (max-width: 720px), (min-width: 1001px)');
   const place = () => {
     if (strip && room.matches) {
       a.style.cssText = 'order:3;margin:-8px 0 -8px auto';
       strip.append(a);
     } else if (panel && wide.matches) {
       if (getComputedStyle(panel).position === 'static') panel.style.position = 'relative';
-      a.style.cssText = 'position:absolute;top:18px;right:18px;z-index:2';
+      a.style.cssText = 'position:absolute;top:18px;right:24px;z-index:2';
       panel.append(a);
     } else {
       a.style.cssText = 'display:table;margin:14px auto';

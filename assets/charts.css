@@ -54,7 +54,7 @@
 .racehead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
 .racehead h2{margin:0}
 .racesummary{margin:6px 0 14px;font-size:15px;color:var(--text-2,#c0cdd6)}
-.sharecardbtn{flex:none;min-height:40px;padding:8px 14px;border:0;border-radius:10px;background:#f4c542;color:#1b1405;font:700 14px var(--font,inherit);cursor:pointer}
+.sharecardbtn{flex:none;min-height:40px;padding:8px 14px;border:0;border-radius:10px;background:var(--gold);color:var(--gold-ink);font:700 14px var(--font,inherit);cursor:pointer}
 .sharecardbtn:disabled{opacity:.7}
 .racechart{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(112px,24%);gap:0 14px}
 .raceaxis,.raceplot,.racelabels{position:relative}

@@ -28,4 +28,4 @@ if($ask!==''&&isset($_GET['pop'])){header('X-Robots-Tag: noindex');echo $popup($
 <?php else:?><p class="awardcount"><a href="/account">Sign in</a> to see yours.</p><?php endif;?>
 <?php foreach($groups as $g=>$title):$in=array_keys(array_filter($all,fn($a)=>$a[3]===$g));?><section class="awardgroup group-<?=$g?>"><div class="awardhead"><h2><?=$e($title)?></h2><?php if($uid&&$g!=='bots'):?><span><?=count(array_intersect($in,array_keys($won)))?> of <?=count($in)?></span><?php endif;?></div><ul class="awardgrid"><?php foreach($in as $k)echo $tile($k);?></ul></section><?php endforeach;?>
 <?php foreach($all as $k=>$a)echo $popup($k);?>
-</main><footer><a href="/about">About</a> · <a href="/how-it-works">How it works</a> · <a href="/privacy">Privacy Policy</a> · <a href="/contact">Contact</a></footer><?php playerNavigation();?></body></html>
+</main><?php siteFooter();?><?php playerNavigation();?></body></html>

@@ -28,5 +28,9 @@
   try{const d=new DOMParser().parseFromString(await(await fetch(location.href)).text(),'text/html');if(busy.size)return;
    for(const id of ['cupties','cuptable']){const a=document.getElementById(id),b=d.getElementById(id);if(a&&b)a.replaceWith(b)}mark()}catch(e){}
  },60000);
+ // Matches and Table: one at a time, and #cuptable opens the table.
+ const show=()=>{main.dataset.view=location.hash==='#cuptable'?'table':'ties';main.querySelectorAll('.cuptabs a').forEach(a=>a.hash==='#cup'+main.dataset.view?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))};
+ main.addEventListener('click',e=>{const a=e.target.closest('.cuptabs a');if(!a)return;e.preventDefault();history.replaceState(null,'',a.hash);show()});
+ addEventListener('hashchange',show);show();
  mark();
 })();

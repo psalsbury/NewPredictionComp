@@ -17,4 +17,4 @@ header('Cache-Control: private, no-store');
 <p class="botsintro"><?=$e($text)?></p>
 <ul class="botcards"><?php foreach($bots as $b):?><li><img src="<?=$e(pcBotAvatarUrl((int)$b['id']))?>" width="64" height="64" alt=""><div><h2><?=$e($b['display_name'])?></h2><p><?=$e($b['bio']?:'This bot is ready to play.')?></p></div></li><?php endforeach;?></ul>
 <p class="botsback"><a href="/can-you-beat-the-bots">← Back to Beat the bots</a></p>
-</main><footer><a href="/about">About</a> · <a href="/how-it-works">How it works</a> · <a href="/privacy">Privacy Policy</a> · <a href="/contact">Contact</a></footer><?php playerNavigation();?></body></html>
+</main><?php siteFooter();?><?php playerNavigation();?></body></html>

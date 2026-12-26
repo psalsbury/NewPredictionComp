@@ -1,0 +1,83 @@
+/* Desktop and iPad (Pete, 2026-12-26). Loaded by the shared header, after every page's own styles, so the menu bar,
+   the page and the footer share one 980px frame on every page. Phones keep their own layout, apart from the footer. */
+
+/* One footer for the whole site */
+body>footer.sitefoot.sitefoot{box-sizing:border-box;width:100%;max-width:980px;margin:32px auto 0;padding:28px 24px 40px;border-top:1px solid var(--line-soft);background:none;color:var(--text-3);font:400 13px/1.6 var(--font);text-align:center}
+.sitefoot.sitefoot .footerlinks{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 18px;max-width:none;margin:0 0 6px}
+.sitefoot.sitefoot .footerlinks a,.sitefoot.sitefoot .footerlinks a:first-child{display:inline-flex;align-items:center;min-height:36px;margin:0;padding:0;border:0;background:none;color:var(--text-2);font:500 14px/1.3 var(--font);text-decoration:none}
+.sitefoot.sitefoot .footerlinks a:hover{color:var(--text);text-decoration:underline}
+.sitefoot.sitefoot p{max-width:none;margin:4px 0 0;color:inherit;font-size:13px;line-height:1.6}
+.sitefoot.sitefoot p a{color:var(--text-2);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:720px){body>footer.sitefoot.sitefoot{margin-top:20px;padding:18px 16px 24px}.sitefoot.sitefoot .footerlinks a,.sitefoot.sitefoot .footerlinks a:first-child{min-height:44px}}
+
+.weekarrow.weekarrow{color:var(--gold)}
+.datafreshness,.datafreshness summary{font-family:var(--font);font-size:14px}
+
+@media(min-width:721px){
+ /* Menu bar: logo and account button line up with the page below */
+ header.siteheader .sitenavigation.sitenavigation{max-width:980px;padding:12px 24px}
+ .sitenavigation *,.resultsnav,.resultsnav *{box-sizing:border-box}
+ .siteheader .sitenavigation,.resultsnav{line-height:1.5}
+ .sitenavigation .footballmenu.current summary{background:var(--gold-soft);box-shadow:inset 0 -2px var(--gold)}
+
+ /* Visitors' welcome */
+ .top .hero.hero{max-width:980px;margin-inline:auto;padding-inline:24px}
+
+ /* Boxes on a page never touch, and all have the same inside edge */
+ main.pageframe>.panel.panel{margin:20px 0 0;padding:22px 24px}
+ main .panel>h2:first-child,main .panel>p:first-child,main .panel>h3:first-child{margin-top:0}
+ main .panel>:last-child{margin-bottom:0}
+ main.pageframe>.matchodds{margin:20px 0 0;padding:0}
+ main .panel.leaguerace{padding:22px 24px}
+ main .panel .periodpicker{margin-bottom:14px}
+ body main .leaguetable{max-width:none}
+ body #leader.card,body .main>aside>#leader{max-width:none}
+
+ /* Match lists: one line per match, prices under it */
+ .matchday-games:not(.columns *)>a.matchrow.matchrow{grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr) 12px;gap:0 14px;padding:14px 18px}
+ .matchday-games:not(.columns *)>a.matchrow:has(+.matchodds){padding-bottom:8px;border-bottom:0}
+ .matchday-games:not(.columns *)>.matchrow .matchrow-teams{display:contents}
+ .matchday-games:not(.columns *) .matchrow-team{grid-row:1;font-size:18px;line-height:1.25}
+ .matchday-games:not(.columns *) .matchrow-team:first-child{grid-column:1;flex-direction:row-reverse;padding-left:26px;text-align:right}
+ .matchday-games:not(.columns *) .matchrow-team:last-child{grid-column:3}
+ .matchday-games:not(.columns *) .matchrow-summary{grid-area:1/2;gap:0;min-width:0}
+ .matchday-games:not(.columns *) .matchrow-summary small{font-size:12px;line-height:1.3}
+ .matchday-games:not(.columns *) .matchrow-score{display:flex;justify-content:center;gap:0;font:700 25px/30px var(--display)}
+ .matchday-games:not(.columns *) .matchrow-score b+b:before{content:"–";margin:0 3px}
+ .matchday-games:not(.columns *) .matchrow-arrow{grid-area:1/4}
+ .matchday-games:not(.columns *)>.matchodds{padding:0 18px 14px;background:var(--ink-1);border-bottom:1px solid var(--line)}
+ .matchday-games:not(.columns *)>.matchodds:last-child{border-bottom:0}
+ .matchday-games:not(.columns *)>.matchodds .oddskey,.historyrow .matchodds .oddskey{display:none!important}
+
+ /* My results: two matches side by side */
+ .historylist:not([hidden]):has(>.historyrow){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+ .historylist>:not(.historyrow){grid-column:1/-1}
+ .historylist>.historyround{margin:16px 0 0;font:700 21px/1.2 var(--display);text-transform:uppercase;color:var(--text)}
+ .historylist>.historyround:after{height:1px;background:var(--line)}
+ .historylist>.historyrow.historyrow{min-width:0;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+ .historylist .historyrow .historymatch.historymatch{margin-top:8px;border:0;font-size:15px}
+ .historylist .historyrow .historyscores.historyscores{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px}
+ .historylist .historyrow .matchodds{padding-bottom:0}
+
+ /* Performance: jump buttons and headline numbers in one row each */
+ .perfjumps.perfjumps{flex-wrap:nowrap}.perfjumps.perfjumps button{flex:1 1 0}
+ .performancegrid.performancegrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+ /* Account and sign-in: a form-sized column in the middle */
+ body main.pageframe.pageframe>#profileDialog .profilemodal{margin-inline:auto}
+ body main.pageframe.pageframe>#authDialog .profilemodal{max-width:480px;margin-inline:auto}
+
+ .cupleague select{max-width:340px}
+
+ body.home-screen .matchweeksummary:has(.matchweekfinish[hidden]){grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:721px) and (max-width:1000px){.flowhome.flowstrip.flowstrip{gap:4px 14px;padding-inline:18px}.flowstrip .wideonly{display:none}}
+@media(max-width:720px){main.pageframe>.panel.panel{margin-top:14px}}
+.historyscores.historyscores em{padding:0}
+.historyscores.historyscores em.won{justify-self:end;padding:3px 10px;border-radius:99px;font-size:12px;line-height:1.4}
+.authviewtabs.authviewtabs{border:1px solid var(--line);background:var(--ink-1)}
+.authviewtabs.authviewtabs button.active{background:var(--gold-soft);color:var(--gold)}
+#profileDialog input[type=checkbox]{accent-color:var(--gold)}
+#profileDialog select{font-family:var(--font)}
+#profileDialog select,.cupleague select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a8b3c3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
+#profileDialog .pageback,#authDialog .pageback{color:var(--gold)}
