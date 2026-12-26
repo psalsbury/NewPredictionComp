@@ -160,9 +160,20 @@ class MatchAwards(unittest.TestCase):
         self.assertNotIn('double_top', dict(self.got([(9, 9), (9, 9)])))
         self.assertNotIn('double_top', dict(self.got([(9, 9), (1, 1)], one_week=True)))
 
-    def test_run_of_four_and_a_miss_resets_it(self):
-        self.assertIn(('on_a_roll', 'gw:2026-4'), self.got([(1, 1)] * 4))
-        self.assertNotIn('on_a_roll', dict(self.got([(1, 1), (1, 1), (1, 0), (1, 1), (1, 1), (1, 1)])))
+    def full_set(self, picks, weeks=(1, 1, 1)):
+        """Three matches: a home win, a draw and an away win."""
+        c = db({n: {BOT_A: 0} for n in (1, 2, 3)}, weeks=3)
+        for n, (h, a) in enumerate(((2, 0), (1, 1), (0, 1)), 1):
+            c.execute('UPDATE fixtures SET home_score=?,away_score=? WHERE id=?', (h, a, n))
+            c.execute('UPDATE fixture_gameweeks SET gameweek=? WHERE fixture_id=?', (weeks[n - 1], n))
+            c.execute('INSERT INTO predictions VALUES(?,?,?,?,0,0)', (ME, n, *picks[n - 1]))
+        return [p for u, k, p, *_ in compute(c, datetime(2026, 10, 5, tzinfo=timezone.utc)) if u == ME and k == 'full_set']
+
+    def test_full_set_needs_all_three_results_in_one_gameweek(self):
+        self.assertEqual(self.full_set([(1, 0), (0, 0), (1, 3)]), ['gw:2026-1'])
+        self.assertEqual(self.full_set([(1, 0), (0, 0), (3, 1)]), [])
+        self.assertEqual(self.full_set([(1, 0), (2, 0), (1, 3)]), [])
+        self.assertEqual(self.full_set([(1, 0), (0, 0), (1, 3)], weeks=(1, 1, 2)), [])
 
     def test_ten_exact_scores(self):
         self.assertNotIn('exact_10', dict(self.got([(9, 9)] * 9)))

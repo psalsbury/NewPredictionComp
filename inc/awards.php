@@ -58,7 +58,7 @@ function pcAwardCatalogue():array{return [
  'five_right'=>['🖐️','High five','5 right results in a gameweek','easy','Get five or more results right in one gameweek.'],
  'six_right'=>['🎲','Super six','6 right results in a gameweek','easy','Get six or more results right in one gameweek.'],
  'double_top'=>['✌️','Double top','2 exact scores in a gameweek','easy','Get two or more exact scores in one gameweek.'],
- 'on_a_roll'=>['🎳','On a roll','4 right results in a row','easy','Get four of your predictions right in a row.'],
+ 'full_set'=>['🧩','Full set','Home win, draw and away win','easy','Get a home win, a draw and an away win right in one gameweek.'],
  'joker_right'=>['😄','Joker joy','Right result on your joker','easy','Get the result right on your joker match.'],
  'beat_sim3'=>['','Beat the Standard bots','In a gameweek','medium','Outscore every Standard bot in a gameweek.'],
  'bots_5'=>['','Bot basher','Beat the bots in 5 gameweeks','medium','Outscore all the bots at any one level, in 5 different gameweeks. They don’t have to be in a row.'],
@@ -78,7 +78,7 @@ function pcAwardCatalogue():array{return [
  'month_shot'=>['🎯','Exact score of the month','The boldest correct score','hard','Call the most unlikely exact score of the month.'],
 ];}
 // Easy awards given once; the awards page shows them, recaps and other players' short lists leave them out.
-const PC_FIRST_AWARDS=['first_exact','five_right','six_right','double_top','on_a_roll','joker_right'];
+const PC_FIRST_AWARDS=['first_exact','five_right','six_right','double_top','full_set','joker_right'];
 // How far a player is towards the awards that count up: key => [so far, needed].
 function pcAwardProgress(PDO $db,int $uid,array $won):array{
  if($uid<1)return [];

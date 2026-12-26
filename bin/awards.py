@@ -22,7 +22,7 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
                                           necessarily in a row; counted over all seasons
   shock        😲 Shock caller            right result that had a 1 in 4 chance or less (pre-kick-off price of 4 or more)
 Given once each, the first time a player gets there:
-  first_exact, joker_right, on_a_roll (4 right results running), exact_10 (10 exact scores),
+  first_exact, joker_right, full_set (a home win, a draw and an away win right in a gameweek), exact_10 (10 exact scores),
   five_right, six_right (5 / 6 right in a gameweek), double_top (2 exact scores in a gameweek),
   regular (every match picked in 5 gameweeks)
 
@@ -143,7 +143,7 @@ def compute(c, now):
             seen.add((uid, key))
             awards.append((uid, key, f"gw:{f['season']}-{f['gameweek']}" if f['season'] is not None else f"fx:{f['id']}", label, detail, f['id']))
 
-    exact_total = defaultdict(int); run = defaultdict(int)
+    exact_total = defaultdict(int)
     for f in sorted((f for f in fixtures.values() if final(f)), key=lambda f: (when(f['kickoff_utc']), f['id'])):
         side = (f['home_score'] > f['away_score']) - (f['home_score'] < f['away_score'])
         match = f"{f['home']} {label_score(f['home_score'], f['away_score'])} {f['away']}"
@@ -151,7 +151,6 @@ def compute(c, now):
             if uid not in humans:
                 continue
             raw = raw_points(p['home_score'], p['away_score'], f['home_score'], f['away_score'])
-            run[uid] = run[uid] + 1 if raw else 0
             if not raw:
                 continue
             if raw == POINTS_EXACT:
@@ -161,8 +160,6 @@ def compute(c, now):
                     once(uid, 'exact_10', f, '🔟 Perfect ten', f'10 exact scores, the tenth from {match}')
             if p['joker']:
                 once(uid, 'joker_right', f, '😄 Joker joy', match)
-            if run[uid] == 4:
-                once(uid, 'on_a_roll', f, '🎳 On a roll', f'Four right in a row, ending with {match}')
             if (results.get(f['id'], {}).get(side) or 0) >= 4:
                 awards.append((uid, 'shock', f"fx:{f['id']}", '😲 Shock caller', match, f['id']))
 
@@ -174,9 +171,10 @@ def compute(c, now):
         season, gw = key
         period = f'gw:{season}-{gw}'
         pts = defaultdict(int); exact = defaultdict(int); correct = defaultdict(int); picks = defaultdict(int)
-        sim_tot = defaultdict(int)
+        sim_tot = defaultdict(int); sides = defaultdict(set)
         for fid in fids:
             f = fixtures[fid]
+            side = (f['home_score'] > f['away_score']) - (f['home_score'] < f['away_score'])
             for uid, p in by_fixture_user[fid].items():
                 raw = raw_points(p['home_score'], p['away_score'], f['home_score'], f['away_score'])
                 if uid in sim1:
@@ -185,6 +183,8 @@ def compute(c, now):
                     continue
                 pts[uid] += p['points']; picks[uid] += 1
                 exact[uid] += raw == POINTS_EXACT; correct[uid] += raw > 0
+                if raw:
+                    sides[uid].add(side)
                 if p['joker'] and raw == POINTS_EXACT:
                     awards.append((uid, 'joker_hit', f'fx:{fid}', '🃏 Joker jackpot',
                                    f"{label_score(p['home_score'], p['away_score'])} on {f['home']} v {f['away']} · +{p['points']}", fid))
@@ -204,6 +204,8 @@ def compute(c, now):
             week = {'season': season, 'gameweek': gw, 'id': None}
             if exact[uid] >= 2:
                 once(uid, 'double_top', week, '✌️ Double top', f'Gameweek {gw} · {exact[uid]} exact scores')
+            if len(sides[uid]) == 3:
+                once(uid, 'full_set', week, '🧩 Full set', f'Gameweek {gw} · home win, draw and away win')
             if correct[uid] >= 6:
                 once(uid, 'six_right', week, '🎲 Super six', f'Gameweek {gw} · {correct[uid]} right results')
             if correct[uid] >= 5:
