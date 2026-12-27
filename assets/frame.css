@@ -85,6 +85,22 @@ body>footer.sitefoot.sitefoot{box-sizing:border-box;width:100%;max-width:980px;m
 /* Pop-ups: one match under another, and quiet scroll bars */
 #playerResultsList>.historyrow.historyrow{margin:0 0 10px}
 #playerResultsList>.historyround{margin:4px 0 10px}
+/* A player's results: a large pop-up where only the match list scrolls. The page behind stays still (touch: see home.js) */
+html:has(#playerResultsDialog[open]){overflow:hidden}
+body #playerResultsDialog{width:min(92vw,860px);max-height:calc(100dvh - 32px);overflow:hidden}
+body #playerResultsDialog .historymodal{display:flex;flex-direction:column;max-height:calc(100dvh - 34px);overflow:hidden}
+#playerResultsDialog .historymodal>*{flex:0 0 auto}
+#playerResultsDialog #playerResultsList{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(min-width:721px){
+ #playerResultsList .historymatch.historymatch{font-size:17px}
+ #playerResultsList .historyscores.historyscores{font-size:14px}
+ #playerResultsList .historyscores.historyscores b{font-size:17px}
+}
+/* Very short screens (phone on its side): scroll the whole pop-up, or the list would be a sliver */
+@media(max-height:500px){
+ body #playerResultsDialog .historymodal{display:block;overflow-y:auto;overscroll-behavior:contain}
+ #playerResultsDialog #playerResultsList{overflow:visible}
+}
 dialog,dialog *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 /* Sign-in inside My results: the same form-sized column as the account page */
 body main.resultspage #authDialog .profilemodal{max-width:480px;margin-inline:auto}
