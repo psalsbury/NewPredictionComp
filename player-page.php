@@ -44,7 +44,7 @@ if($view==='results'&&$uid>0){
  $html=preg_replace_callback('/(<button\b[^>]*id="performanceTab"[^>]*>.*?<\/button>)/s',fn($m)=>$m[1].$oddsTab,$html,1);
  // One period (Season / Month / Gameweek) for all three tabs; $resultsPeriod comes from inc/home-data.php.
  $rp=$resultsPeriod;$resultsTab=in_array($_GET['tab']??'',['performance','odds'],true)?$_GET['tab']:'matches';
- $rpHref=function(string $k)use($resultsTab){$q=[];if($k!=='season')$q['period']=$k;if($resultsTab!=='matches')$q['tab']=$resultsTab;return '/my-results'.($q?'?'.http_build_query($q):'');};
+ $rpHref=function(string $k)use($resultsTab){$q=['period'=>$k];if($resultsTab!=='matches')$q['tab']=$resultsTab;return '/my-results'.($q?'?'.http_build_query($q):'');};
  // Compact period bar under the tabs; assets/results-period.js swaps the results in place (no reload, no jump).
  // Share your week: the gameweek being viewed, otherwise the latest one.
  require_once __DIR__.'/inc/week-card.php';$shareWeek=$rp['kind']==='gameweek'?(int)$rp['gw']:null;
@@ -62,6 +62,6 @@ if($view==='results'&&$uid>0)$script.='showResultsTab('.json_encode($resultsTab)
 if($target==='leaguesDialog')$script.='function closeLeagues(){}function openLeagues(){document.getElementById("leaguesDialog").scrollIntoView({block:"start"});selectPlayerTab("leagues")}';
 $script.='document.querySelectorAll(".playernav a").forEach(a=>a.removeAttribute("onclick"));';
 $script.='</script>';
-if($view==='results'&&$uid>0)$script.='<script src="/assets/results-period.js?v=3" defer></script>';
+if($view==='results'&&$uid>0)$script.='<script src="/assets/results-period.js?v=4" defer></script>';
 $html=str_replace('</body>',$script.'</body>',$html);
 echo $html;

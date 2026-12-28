@@ -46,8 +46,10 @@
   load(new URL(s.value,location.href).href,true);
  });
  window.addEventListener('popstate',()=>{if(location.pathname==='/my-results')load(location.href,false)});
- // Mark the first entry so Back to it reloads the panels too.
- try{history.replaceState({pcResults:1},'',location.href)}catch(e){}
+ // Mark the first entry so Back to it reloads the panels too. Name its period in the address: a plain
+ // /my-results opens the last used type, which may have changed by the time Back is pressed.
+ const shown=root.querySelector('#resultsPeriod .periodbarkinds a.active');
+ try{history.replaceState({pcResults:1},'',shown?shown.href+location.hash:location.href)}catch(e){}
 })();
 
 // Season race graph: show the tapped or hovered gameweek. Delegated, so it survives period changes.

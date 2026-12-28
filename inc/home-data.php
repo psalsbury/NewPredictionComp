@@ -68,7 +68,16 @@ if(($_GET['screen']??'')==='results'&&$uid>0){
  // Old £1-a-match links used odds_period=season:Y / month:Y-m / week:Y:N.
  if($rpKey===''&&is_string($_GET['odds_period']??null)){$o=$_GET['odds_period'];$rpKey=preg_match('/^month:(\d{4}-\d{2})$/',$o,$m)?$m[1]:(preg_match('/^week:\d{4}:(\d+)$/',$o,$m)?'gw'.$m[1]:'season');}
  $resultsPeriod=pc_period($db,pcSeasonYear(),$rpKey);
- if(!$resultsPeriod||!$resultsPeriod['started'])$resultsPeriod=pc_period($db,pcSeasonYear(),'season');
+ if($resultsPeriod&&$resultsPeriod['started']){
+  // Remember Season / Month / Gameweek (the type, not which one) for the next plain /my-results visit.
+  if(($_COOKIE['pc_results_view']??'')!==$resultsPeriod['kind']&&!headers_sent())setcookie('pc_results_view',$resultsPeriod['kind'],['expires'=>time()+31536000]+PC_COOKIE_OPTS);
+ }else{
+  // No period in the link: open the latest one of the last used type, or the latest gameweek.
+  $rpKind=$_COOKIE['pc_results_view']??'gameweek';$resultsPeriod=null;
+  if($rpKind==='month'){$rpMonths=pc_periods_of($db,pcSeasonYear(),'month');$resultsPeriod=$rpMonths?end($rpMonths):null;}
+  elseif($rpKind!=='season')$resultsPeriod=pc_current_gameweek($db,pcSeasonYear());
+  $resultsPeriod=$resultsPeriod?:pc_period($db,pcSeasonYear(),'season');
+ }
  $utc=fn($d)=>$d->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
  $resultsPeriod['start_utc']=$utc($resultsPeriod['start']);$resultsPeriod['end_utc']=$utc($resultsPeriod['end']);
  $historyScope=" AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)".pc_period_fixture_sql($resultsPeriod,'f');
