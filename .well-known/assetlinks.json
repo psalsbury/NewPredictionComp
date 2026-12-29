@@ -1,0 +1,17 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.salsbury.predictioncomp",
+      "sha256_cert_fingerprints": [
+        "D4:16:D4:7B:91:AF:AF:D8:5A:08:D0:2F:F6:9E:D7:63:BC:64:9A:54:89:BE:3C:DB:A5:BA:14:51:69:9C:B6:CF",
+        "F6:27:12:8D:4A:FA:AE:86:ED:FB:56:54:97:CE:6A:97:11:56:1B:08:BD:E0:59:58:64:FF:49:D2:1A:13:4A:86",
+        "26:EE:51:CB:5A:64:62:DD:A9:17:21:61:F6:6F:AF:94:7A:2A:5F:8E:04:55:41:1A:FE:DE:BF:5E:FA:8B:53:B2",
+        "24:6A:3A:78:FA:EC:35:79:DB:FC:63:CF:60:6B:F8:A5:04:79:3F:B1:6A:75:14:C5:CA:01:AC:8B:A3:5D:CA:50"
+      ]
+    }
+  }
+]

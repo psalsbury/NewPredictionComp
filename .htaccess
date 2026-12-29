@@ -30,6 +30,8 @@ RewriteRule ^clubs/([a-z0-9-]+)/?$ public.php?kind=club&slug=$1 [L,QSA]
 RewriteRule ^fixtures/?$ public.php?kind=fixtures [L,QSA]
 RewriteRule ^results/?$ public.php?kind=results [L,QSA]
 RewriteRule ^fixtures/([0-9]+)/?$ public.php?kind=match&id=$1 [L,QSA]
+# League invites. A path of its own, so Android can open them in the app.
+RewriteRule ^join/([A-Za-z0-9]{4,16})/?$ /?invite=$1 [R=302,L]
 RewriteRule ^league/([A-Za-z0-9]{4,16})/?$ public.php?kind=league&code=$1 [L,QSA]
 # Meet the bots was replaced by one screen per level (2026-12-23).
 RewriteCond %{QUERY_STRING} ^level=(expert|strong|standard|basic|random)$

@@ -3,7 +3,7 @@
 // * replaces Google's web sign-in (Google blocks that inside apps) with Google's own iPhone sign-in, and adds
 //   Sign in with Apple next to it (the App Store requires it beside Google). Both use the site's sign-in APIs.
 // * offers reminders on the phone: a local notification 24 hours and 2 hours before the first match you haven't
-//   predicted in each matchweek locks (/?api=app_reminders), rescheduled whenever the app is opened or left, and
+//   predicted in each matchweek or FA Cup round locks (/?api=app_reminders), rescheduled whenever the app is opened or left, and
 //   registers for push notifications: the server sends each player's matchweek results (bin/push_results.php).
 // * feels like an app (2026-11-21): a tap on a saved pick, links to other sites open in an in-app browser sheet,
 //   sharing uses the iPhone Share sheet, website-only footer links are hidden, and predictions are locked while the
@@ -121,14 +121,17 @@
       const pending = (await LN.getPending()).notifications || [];
       if (pending.length) await LN.cancel({ notifications: pending.map(n => ({ id: n.id })) });
       const now = Date.now() + 60000, list = [];
-      r.weeks.slice(0, 4).forEach((w, i) => {
+      // Matchweeks use ids 100-131, FA Cup rounds 200-211. A tap opens the page with the missing picks.
+      const add = (id, w, what, url) => {
         const kick = Date.parse(w.first_kickoff), picks = `${w.missing} ${w.missing === 1 ? 'pick' : 'picks'} missing`;
-        [[24, 'Predictions lock tomorrow', `Matchweek ${w.gameweek}: ${picks}. ${w.first} kicks off in 24 hours.`],
-         [2, 'Last chance to predict', `Matchweek ${w.gameweek}: ${picks}. ${w.first} kicks off in 2 hours.`]].forEach(([h, title, body], j) => {
+        [[24, 'Predictions lock tomorrow', `${what}: ${picks}. ${w.first} kicks off in 24 hours.`],
+         [2, 'Last chance to predict', `${what}: ${picks}. ${w.first} kicks off in 2 hours.`]].forEach(([h, title, body], j) => {
           const at = kick - h * 3600000;
-          if (at > now) list.push({ id: 100 + i * 10 + j, title, body, schedule: { at: new Date(at), allowWhileIdle: true } });
+          if (at > now) list.push({ id: id + j, title, body, extra: { url }, schedule: { at: new Date(at), allowWhileIdle: true } });
         });
-      });
+      };
+      r.weeks.slice(0, 4).forEach((w, i) => add(100 + i * 10, w, `Matchweek ${w.gameweek}`, '/#predict'));
+      (r.cup || []).slice(0, 2).forEach((w, i) => add(200 + i * 10, w, `FA Cup ${w.round}`, '/fa-cup'));
       if (list.length) await LN.schedule({ notifications: list });
     } catch (e) { console.warn('reminders', e); }
   }
@@ -136,7 +139,7 @@
     if (!LN || pref() || !(window.PC && PC.signedIn !== false) || !document.querySelector('#predict, .fixture')) return;
     const box = document.createElement('section');
     box.className = 'pc-remind';
-    box.innerHTML = '<b>Notifications on this ' + DEVICE + '?</b>A reminder 24 hours and 2 hours before the first match you haven\'t predicted in each matchweek' + (ANDROID ? '' : ', and your points and league place when each matchweek\'s results are in') + '. Nothing else.<div><button type="button" class="on">Turn on</button><button type="button">No thanks</button></div>';
+    box.innerHTML = '<b>Notifications on this ' + DEVICE + '?</b>A reminder 24 hours and 2 hours before the first match you haven\'t predicted in each matchweek or FA Cup round' + (ANDROID ? '' : ', and your points and league place when each matchweek\'s results are in') + '. Nothing else.<div><button type="button" class="on">Turn on</button><button type="button">No thanks</button></div>';
     const [yes, no] = box.querySelectorAll('button');
     yes.onclick = async () => {
       let ok = false;
@@ -148,6 +151,12 @@
     const main = document.querySelector('main') || document.body;
     main.insertBefore(box, main.firstChild);
   }
+
+  if (LN && LN.addListener) LN.addListener('localNotificationActionPerformed', a => {
+    const url = a && a.notification && a.notification.extra && a.notification.extra.url;
+    if (url === '/fa-cup' && location.pathname !== url) location.href = url;
+    else if (url === '/#predict' && location.pathname !== '/') location.href = url;
+  });
 
   // ---------- Push notifications (matchweek results, sent by the server) ----------
   let pushListening = false;

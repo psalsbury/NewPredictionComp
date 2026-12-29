@@ -44,6 +44,21 @@ function pcCupSave(PDO $db,int $uid,int $id,mixed $h,mixed $a):?array{
  $q->execute([$uid,$h,$a,$id]);if($q->rowCount()<1)return [409,'This tie has kicked off.'];
  $db->prepare('UPDATE users SET first_played_at=CURRENT_TIMESTAMP WHERE id=? AND first_played_at IS NULL')->execute([$uid]);return null;
 }
+/** Rounds with ties this player hasn't picked in the next three weeks, for the app's reminders: [{round, first_kickoff, first, missing}]. */
+function pcCupReminders(PDO $db,int $uid):array{
+ try{
+  if(!pcCupReady($db))return [];
+  $q=$db->prepare("SELECT f.season,f.round,f.home,f.away,f.kickoff_utc FROM cup_fixtures f WHERE f.status='NS' AND julianday(f.kickoff_utc)>julianday('now') AND julianday(f.kickoff_utc)<julianday('now','+21 days')
+   AND NOT EXISTS(SELECT 1 FROM cup_predictions p WHERE p.user_id=? AND p.fixture_id=f.id) ORDER BY f.kickoff_utc,f.home");
+  $q->execute([$uid]);$out=[];
+  foreach($q->fetchAll(PDO::FETCH_ASSOC) as $f){
+   if(!isset(PC_CUP_ROUNDS[(int)$f['round']]))continue;$k=$f['season'].'-'.$f['round'];
+   $out[$k]??=['round'=>strtolower(PC_CUP_ROUNDS[(int)$f['round']]),'first_kickoff'=>gmdate('c',(int)strtotime($f['kickoff_utc'])),'first'=>$f['home'].' v '.$f['away'],'missing'=>0];
+   $out[$k]['missing']++;
+  }
+  return array_values($out);
+ }catch(Throwable $e){error_log('Cup reminders: '.$e->getMessage());return [];}
+}
 /** Link on the Play page from three weeks before a round until it has finished. '' when there is nothing on. */
 function pcCupBanner(PDO $db,int $uid,int $season):string{
  try{

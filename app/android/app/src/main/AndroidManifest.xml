@@ -22,6 +22,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Invite, league and FA Cup links open in the app (checked against /.well-known/assetlinks.json). Sign-in
+                 links stay out: they must finish in the browser that started them. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="predictioncomp.com" />
+                <data android:pathPrefix="/join/" />
+                <data android:pathPrefix="/league/" />
+                <data android:path="/fa-cup" />
+            </intent-filter>
+
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+
         </activity>
 
         <provider

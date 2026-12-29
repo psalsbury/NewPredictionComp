@@ -9,6 +9,7 @@ declare(strict_types=1);
 // * app_reminders: the matchweeks this player still has picks missing in, so the app can schedule local reminder
 //   notifications before they lock (no push server involved).
 // * delete_account: removes the account and everything linked to it.
+require_once __DIR__.'/cup.php'; // FA Cup reminders
 const PC_APPLE_BUNDLES=['uk.salsbury.predictioncomp'];
 
 function pc_b64u(string $s):string{return (string)base64_decode(strtr($s,'-_','+/').str_repeat('=',(4-strlen($s)%4)%4),true);}
@@ -84,7 +85,7 @@ function pc_app_api(PDO $db,array $user,int $uid,string $api,array $in):void{
   echo json_encode(['ok'=>true]);exit;
  }
  if($api==='app_reminders'){
-  if($uid<1){echo json_encode(['ok'=>true,'weeks'=>[]]);exit;}
+  if($uid<1){echo json_encode(['ok'=>true,'weeks'=>[],'cup'=>[]]);exit;}
   $q=$db->prepare("SELECT f.id,f.home,f.away,f.kickoff_utc,g.season,g.gameweek FROM fixtures f JOIN fixture_gameweeks g ON g.fixture_id=f.id
    WHERE julianday(f.kickoff_utc)>julianday('now') AND julianday(f.kickoff_utc)<julianday('now','+21 days') AND COALESCE(f.status,'NS') NOT IN ('PST','CANC','ABD')
    AND NOT EXISTS(SELECT 1 FROM predictions p WHERE p.user_id=? AND p.fixture_id=f.id) ORDER BY f.kickoff_utc");
@@ -94,7 +95,7 @@ function pc_app_api(PDO $db,array $user,int $uid,string $api,array $in):void{
    if(!isset($weeks[$k]))$weeks[$k]=['gameweek'=>(int)$f['gameweek'],'first_kickoff'=>gmdate('c',(int)strtotime($f['kickoff_utc'])),'first'=>$f['home'].' v '.$f['away'],'missing'=>0];
    $weeks[$k]['missing']++;
   }
-  echo json_encode(['ok'=>true,'weeks'=>array_values($weeks)]);exit;
+  echo json_encode(['ok'=>true,'weeks'=>array_values($weeks),'cup'=>pcCupReminders($db,$uid)]);exit;
  }
  // Push notifications: the app sends its APNs device token once the player allows notifications.
  if($api==='app_push_register'){

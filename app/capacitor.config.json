@@ -20,7 +20,10 @@
         "twitter": false
       }
     },
-    "LocalNotifications": {}
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_pc",
+      "iconColor": "#1FA45B"
+    }
   },
   "android": {
     "appendUserAgent": "PredictionCompApp/1.0"

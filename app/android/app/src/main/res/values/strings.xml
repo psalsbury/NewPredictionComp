@@ -4,4 +4,10 @@
     <string name="title_activity_main">PredictionComp</string>
     <string name="package_name">uk.salsbury.predictioncomp</string>
     <string name="custom_url_scheme">uk.salsbury.predictioncomp</string>
+    <string name="shortcut_picks">My picks</string>
+    <string name="shortcut_picks_long">Make my picks</string>
+    <string name="shortcut_leagues">My leagues</string>
+    <string name="shortcut_leagues_long">See my leagues</string>
+    <string name="shortcut_cup">FA Cup</string>
+    <string name="shortcut_cup_long">FA Cup picks</string>
 </resources>
