@@ -112,18 +112,4 @@ async function enableReminders(b){const t=document.getElementById('reminderNudge
  }
  setInterval(refresh,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();
-// Player results pop-up: iPad and iPhone can pass a drag through to the page behind. Only let a drag scroll something inside the pop-up.
-(()=>{
- const results=document.getElementById('playerResultsDialog');if(!results)return;
- let startX=0,startY=0;
- document.addEventListener('touchstart',e=>{if(e.touches.length===1){startX=e.touches[0].clientX;startY=e.touches[0].clientY}},{passive:true});
- document.addEventListener('touchmove',e=>{
-  if(!results.open||e.touches.length!==1||!e.cancelable)return;
-  const dx=e.touches[0].clientX-startX,dy=e.touches[0].clientY-startY;
-  if(Math.abs(dy)>=Math.abs(dx))for(let el=e.target;el instanceof Element;el=el.parentElement){
-   if(/auto|scroll/.test(getComputedStyle(el).overflowY)&&(dy>0?el.scrollTop>0:el.scrollTop+el.clientHeight<el.scrollHeight-1))return;
-   if(el.tagName==='DIALOG')break;
-  }
-  e.preventDefault();
- },{passive:false});
-})();
+
