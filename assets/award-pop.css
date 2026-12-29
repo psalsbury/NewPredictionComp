@@ -17,3 +17,7 @@
 .awardclose{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--text-2);font-size:28px;line-height:1;cursor:pointer}
 .awardpop .sharecardbtn{min-height:44px;margin-top:16px;padding:6px 26px;border:1px solid var(--gold-line);border-radius:10px;background:transparent;color:var(--gold);font:700 15px var(--font,inherit);cursor:pointer}
 .botspop{background:#22123f;border-color:#4a3278}
+
+/* Page behind an open pop-up must not scroll */
+html:has(dialog:modal),html:has(.infomodal:not([hidden])){overflow:hidden;overscroll-behavior:none}
+dialog:modal{overscroll-behavior:contain}

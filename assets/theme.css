@@ -342,3 +342,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
  .playernav a,.playernav .mobilefootball summary{font-size:11px;min-height:54px}
 }
 @media(prefers-reduced-motion:reduce){button,.btn,a.btn,.ghost,.outline{transition:none}}
+
+/* Page behind an open pop-up must not scroll */
+html:has(dialog:modal),html:has(.infomodal:not([hidden])){overflow:hidden;overscroll-behavior:none}
+dialog:modal{overscroll-behavior:contain}

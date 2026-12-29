@@ -4,7 +4,7 @@
  const load=(tag,attrs)=>new Promise((ok,no)=>{const n=document.createElement(tag);n.onload=ok;n.onerror=no;Object.assign(n,attrs);document.head.appendChild(n)});
  let ready;
  function setup(){return ready??=Promise.all([
-  document.querySelector('link[href*="/assets/award-pop.css"]')||load('link',{rel:'stylesheet',href:'/assets/award-pop.css?v=1'}),
+  document.querySelector('link[href*="/assets/award-pop.css"]')||load('link',{rel:'stylesheet',href:'/assets/award-pop.css?v=2'}),
   (async()=>{if(!window.PCCard&&!document.querySelector('script[src*="/assets/week-card.js"]'))await load('script',{src:'/assets/week-card.js?v=4'});
    if(!window.PCShareCards&&!document.querySelector('script[src*="/assets/share-cards.js"]'))await load('script',{src:'/assets/share-cards.js?v=1'})})().catch(()=>{}) // only the Share button needs these
  ])}

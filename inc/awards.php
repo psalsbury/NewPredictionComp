@@ -145,3 +145,23 @@ function pcTopBotsRace(PDO $db,int $uid):array{
  }
  return $out;
 }
+
+// Only the awards won in the period a table is showing: a gameweek, a month, or the whole season ($period as in player_results).
+function pcAwardsInPeriod(PDO $db,array $rows,string $period,int $year,DateTimeImmutable $start,DateTimeImmutable $end):array{
+ if($period==='season')return array_slice($rows,0,12);
+ $utc=new DateTimeZone('UTC');$from=$start->setTimezone($utc)->format('Y-m-d H:i:s');$to=$end->setTimezone($utc)->format('Y-m-d H:i:s');
+ $periods=[];$fixtures=[];
+ if(preg_match('/^gw(\d{1,2})$/',$period,$m)){
+  $periods['gw:'.$year.'-'.(int)$m[1]]=1;
+  $q=$db->prepare('SELECT fixture_id FROM fixture_gameweeks WHERE season=? AND gameweek=?');$q->execute([$year,(int)$m[1]]);
+  foreach($q->fetchAll(PDO::FETCH_COLUMN) as $id)$fixtures[(int)$id]=1;
+ }else{
+  $periods['month:'.$period]=1;
+  $q=$db->prepare("SELECT f.id FROM fixtures f WHERE julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)");$q->execute([$from,$to]);
+  foreach($q->fetchAll(PDO::FETCH_COLUMN) as $id)$fixtures[(int)$id]=1;
+  // a gameweek's awards belong to the month it finished in
+  $q=$db->prepare("SELECT g.gameweek,MAX(f.kickoff_utc) FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id WHERE g.season=? AND COALESCE(f.status,'')<>'SIM' GROUP BY g.gameweek");$q->execute([$year]);
+  foreach($q->fetchAll(PDO::FETCH_NUM) as [$gw,$last])if(strtotime($last.' UTC')>=strtotime($from.' UTC')&&strtotime($last.' UTC')<strtotime($to.' UTC'))$periods['gw:'.$year.'-'.(int)$gw]=1;
+ }
+ return array_slice(array_values(array_filter($rows,fn($a)=>isset($periods[$a['period']])||(!empty($a['fixture_id'])&&isset($fixtures[(int)$a['fixture_id']])))),0,12);
+}
