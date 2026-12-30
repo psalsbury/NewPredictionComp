@@ -18,7 +18,12 @@ if($activeWeek===null){
  $q=$db->prepare("SELECT g.gameweek,f.kickoff_utc FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id WHERE g.season=? AND ABS(julianday(f.kickoff_utc)-julianday('now'))<2 AND COALESCE(f.status,'NS') NOT IN ('PST','CANC','ABD') ORDER BY julianday(f.kickoff_utc)");
  $q->execute([$fixtureSeason]);foreach($q as $r)if($ukDay((new DateTimeImmutable($r['kickoff_utc'],new DateTimeZone('UTC')))->getTimestamp())===$todayUK){$activeWeek=(int)$r['gameweek'];break;}
 }
-if($activeWeek!==null)$defaultWeek=$activeWeek;
+// But once every match in it has started, someone with no picks in it has nothing to do there: show them the next one.
+if($activeWeek!==null&&$activeWeek!==$defaultWeek){
+ $q=$db->prepare("SELECT SUM(julianday(f.kickoff_utc)>julianday('now') AND COALESCE(f.status,'NS') NOT IN ('PST','CANC','ABD','SUSP','TBD','FT','AET','PEN','SIM')) still_open,COUNT(p.fixture_id) picks FROM fixture_gameweeks g JOIN fixtures f ON f.id=g.fixture_id LEFT JOIN predictions p ON p.fixture_id=f.id AND p.user_id=? WHERE g.season=? AND g.gameweek=?");
+ $q->execute([$uid,$fixtureSeason,$activeWeek]);$a=$q->fetch(PDO::FETCH_ASSOC);
+ if((int)$a['still_open']>0||(int)$a['picks']>0)$defaultWeek=$activeWeek;
+}
 $selectedFixtureWeek=(int)($_GET['matchweek']??$defaultWeek);
 $fixtureTarget=(int)($_GET['fixture']??0);
 if($fixtureTarget>0){$q=$db->prepare('SELECT gameweek FROM fixture_gameweeks WHERE season=? AND fixture_id=?');$q->execute([$fixtureSeason,$fixtureTarget]);$selectedFixtureWeek=(int)($q->fetchColumn()?:$selectedFixtureWeek);}
