@@ -60,11 +60,13 @@ function pcAwardCatalogue():array{return [
  'double_top'=>['✌️','Double top','2 exact scores in a gameweek','easy','Get two or more exact scores in one gameweek.'],
  'full_set'=>['🧩','Full set','Home win, draw and away win','easy','Get a home win, a draw and an away win right in one gameweek.'],
  'joker_right'=>['😄','Joker joy','Right result on your joker','easy','Get the result right on your joker match.'],
+ 'streak_5'=>['📈','On a run','Play 5 gameweeks in a row','easy','Make at least one prediction in five gameweeks in a row.'],
  'beat_sim3'=>['','Beat the Standard bots','In a gameweek','medium','Outscore every Standard bot in a gameweek.'],
  'bots_5'=>['','Bot basher','Beat the bots in 5 gameweeks','medium','Outscore all the bots at any one level, in 5 different gameweeks. They don’t have to be in a row.'],
  'gw_winner'=>['🥇','Gameweek winner','Top player of the week','medium','Score the most points of any player in a gameweek.'],
  'hat_trick'=>['🔥','Hat-trick','3 exact scores in a gameweek','medium','Get three or more exact scores in one gameweek.'],
  'joker_hit'=>['🃏','Joker jackpot','Exact score on your joker','medium','Get the exact score on your joker match.'],
+ 'streak_10'=>['🗓️','Never miss','Play 10 gameweeks in a row','medium','Make at least one prediction in ten gameweeks in a row.'],
  'shock'=>['😲','Shock caller','Right about a surprise result','medium','Get a result right that had a 1 in 4 chance or less.'],
  'exact_10'=>['🔟','Perfect ten','10 exact scores','medium','Get 10 exact scores in total.'],
  'regular'=>['📅','Regular','Pick every match for 5 gameweeks','medium','Predict every match in 5 different gameweeks. They don’t have to be in a row.'],
@@ -78,7 +80,7 @@ function pcAwardCatalogue():array{return [
  'month_shot'=>['🎯','Exact score of the month','The boldest correct score','hard','Call the most unlikely exact score of the month.'],
 ];}
 // Easy awards given once; the awards page shows them, recaps and other players' short lists leave them out.
-const PC_FIRST_AWARDS=['first_exact','five_right','six_right','double_top','full_set','joker_right'];
+const PC_FIRST_AWARDS=['first_exact','five_right','six_right','double_top','full_set','joker_right','streak_5'];
 // How far a player is towards the awards that count up: key => [so far, needed].
 function pcAwardProgress(PDO $db,int $uid,array $won):array{
  if($uid<1)return [];

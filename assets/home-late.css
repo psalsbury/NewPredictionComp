@@ -172,3 +172,10 @@ body.home-screen .remindernudge{margin:0 24px 16px}
 body.home-screen .guestnudge .closex,body.home-screen .remindernudgeclose{top:0!important;right:0!important;width:44px;height:44px;padding:0;line-height:44px;font-size:24px}
 @media(min-width:721px){body.home-screen .guestnudge,body.home-screen .remindernudge{padding-right:56px}}
 @media(max-width:720px){body.home-screen .cupbanner{margin:0 12px 14px;padding:8px 14px}body.home-screen .remindernudge{margin:0 12px 14px}}
+
+/* A league with nobody else in it yet */
+.solonudge{margin:8px 0 12px;padding:12px 14px;border:1px solid var(--gold-line);border-radius:12px;background:var(--gold-soft);text-align:left}
+#leader>.solonudge{margin:0 0 14px}
+.solonudge p{margin:0 0 10px;line-height:1.45;overflow-wrap:anywhere}.solonudge div{display:flex;flex-wrap:wrap;gap:8px}
+.leaguerows .solonudge{margin:6px 0 0}
+.flowstrip a.streak{gap:5px}

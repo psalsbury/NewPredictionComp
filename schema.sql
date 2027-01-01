@@ -74,3 +74,13 @@ CREATE TABLE IF NOT EXISTS cup_predictions(user_id INTEGER NOT NULL, fixture_id 
  points INTEGER, saved_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id,fixture_id));
 CREATE INDEX IF NOT EXISTS cup_predictions_fixture ON cup_predictions(fixture_id);
 CREATE TABLE IF NOT EXISTS cup_odds(fixture_id INTEGER PRIMARY KEY, bookmaker TEXT NOT NULL, home REAL NOT NULL, draw REAL NOT NULL, away REAL NOT NULL, observed_at TEXT NOT NULL, fetched_at TEXT NOT NULL);
+
+-- Last Man Standing: one team per player per gameweek (inc/lms.php works the games out from these).
+CREATE TABLE IF NOT EXISTS lms_picks(
+  user_id INTEGER NOT NULL,
+  season INTEGER NOT NULL,
+  gameweek INTEGER NOT NULL,
+  team TEXT NOT NULL,
+  saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(user_id,season,gameweek)
+);

@@ -24,7 +24,7 @@ function pc_social_name(PDO $db,string $name,int $exceptId=0):string{
 // sign-up, so nothing may be left behind. Leagues they own are the caller's job. Call inside a transaction.
 function pc_forget_player(PDO $db,int $uid):void{
  $have=$db->query("SELECT name FROM sqlite_master WHERE type='table'")->fetchAll(PDO::FETCH_COLUMN);
- foreach(['predictions','cup_predictions','league_members','user_sessions','player_awards','prediction_reminder_log','push_tokens','push_log','period_totals'] as $table)
+ foreach(['predictions','cup_predictions','lms_picks','league_members','user_sessions','player_awards','prediction_reminder_log','push_tokens','push_log','period_totals'] as $table)
   if(in_array($table,$have,true))$db->prepare("DELETE FROM $table WHERE user_id=?")->execute([$uid]);
  $db->prepare('DELETE FROM auth_magic_links WHERE originating_user_id=?')->execute([$uid]);
  $db->prepare('DELETE FROM users WHERE id=?')->execute([$uid]);
@@ -71,6 +71,11 @@ function pc_merge_account(PDO $db,int $currentId,string $email,?string $googleSu
     $db->prepare('INSERT OR IGNORE INTO league_members(league_id,user_id,joined_at) SELECT league_id,?,joined_at FROM league_members WHERE user_id=?')->execute([$tid,$currentId]);
     $db->prepare('UPDATE leagues SET owner_user_id=? WHERE owner_user_id=?')->execute([$tid,$currentId]);
     $db->prepare('INSERT OR IGNORE INTO cup_predictions(user_id,fixture_id,home_score,away_score,points,saved_at) SELECT ?,p.fixture_id,p.home_score,p.away_score,p.points,p.saved_at FROM cup_predictions p WHERE p.user_id=?'.$open('cup_predictions','cup_fixtures'))->execute([$tid,$currentId]);
+    // Last Man Standing: this gameweek's and later picks, and earlier ones only if the account has none.
+    if($db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lms_picks'")->fetchColumn()){
+     $q=$db->prepare('SELECT 1 FROM lms_picks WHERE user_id=?');$q->execute([$tid]);
+     if(!$q->fetchColumn())$db->prepare('UPDATE lms_picks SET user_id=? WHERE user_id=?')->execute([$tid,$currentId]);
+    }
     pc_forget_player($db,$currentId);
    }
    if(empty($target['email_verified_at'])&&!empty($target['password_hash']))

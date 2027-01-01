@@ -24,7 +24,8 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
 Given once each, the first time a player gets there:
   first_exact, joker_right, full_set (a home win, a draw and an away win right in a gameweek), exact_10 (10 exact scores),
   five_right, six_right (5 / 6 right in a gameweek), double_top (2 exact scores in a gameweek),
-  regular (every match picked in 5 gameweeks)
+  regular (every match picked in 5 gameweeks),
+  streak_5, streak_10 (a pick in 5 / 10 gameweeks in a row, same season)
 
 Points for the gameweek/month awards are competition points (predictions.points, joker included);
 the accuracy awards use the raw 5/3/0 rule from bin/scoring.py.
@@ -216,6 +217,23 @@ def compute(c, now):
                     once(uid, 'regular', week, '📅 Regular', f'Five full gameweeks, reached in gameweek {gw}')
             if picks[uid] >= 8 and picks[uid] == len(fids) and correct[uid] == picks[uid]:
                 awards.append((uid, 'perfect', period, '💯 Perfect week', f'Gameweek {gw} · every result right ({picks[uid]}/{picks[uid]})', None))
+
+    # playing streaks: a gameweek only breaks a run once all its matches have kicked off
+    run = defaultdict(int)
+    for (season, gw), fs in sorted(gws.items()):
+        live = [f for f in fs if f['status'] not in ('PST', 'CANC', 'ABD', 'SIM')]
+        if not any(when(f['kickoff_utc']) <= now for f in live):
+            continue
+        closed = all(when(f['kickoff_utc']) <= now for f in live) or (season, gw) in complete
+        played = {uid for f in fs for uid in by_fixture_user[f['id']] if uid in humans}
+        for uid in humans:
+            if uid in played:
+                run[(season, uid)] += 1
+                for need, key, label in ((5, 'streak_5', '📈 On a run'), (10, 'streak_10', '🗓️ Never miss')):
+                    if run[(season, uid)] == need:
+                        once(uid, key, {'season': season, 'gameweek': gw, 'id': None}, label, f'{need} gameweeks in a row, reached in gameweek {gw}')
+            elif closed:
+                run[(season, uid)] = 0
 
     # SIM1 slayer: 3 completed gameweeks in a row above SIM1's average
     ordered = sorted(complete)

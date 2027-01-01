@@ -15,12 +15,13 @@ function leagueRowsHtml(PDO $db,int $uid,array $leagues):string {
  $world=$icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>');
  $group=$icon('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.8 3.5 2.6 3.5 5.4"/>');
  $h='<p class="leaguerowshead">'.$e($period['title']).'</p><ul class="leaguerows">';
+ require_once __DIR__.'/inc/league-nudge.php';$solo=pcSoloLeagues($db,$uid);
  foreach(array_merge([['id'=>0,'name'=>'Overall competition']],$leagues) as $l){
   $id=(int)$l['id'];$st=flowLeagueStanding($db,$id,$uid,$period);
   $h.='<li><a class="leaguerow" href="/leagues?'.($id?'league='.$id:'global=1').'"><span class="leaguerowicon">'.($id?$group:$world).'</span>'
    .'<span class="leaguerowname"><strong>'.$e($l['name']).'</strong><small>'.$st['players'].' '.($st['players']===1?'player':'players').($id?'':', bots too').'</small></span>'
    .($uid>0&&$st['rank']!==null?'<span class="leaguerowme"><strong>'.($st['pts']>0?'#'.$st['rank']:'–').'</strong><small>'.$st['pts'].' '.($st['pts']===1?'pt':'pts').'</small></span>':'')
-   .'<span class="leaguerowgo" aria-hidden="true">›</span></a></li>';
+   .'<span class="leaguerowgo" aria-hidden="true">›</span></a>'.(in_array($id,$solo,true)?pcSoloNudge((string)$l['name'],(string)($l['code']??'')):'').'</li>';
  }
  return $h.'</ul>';
 }
@@ -29,8 +30,9 @@ function renderPlayerHome(PDO $db,int $uid,array $user,array $week,array $league
  if(!empty($_GET['screen'])||$uid<1)return;
  $q=$db->prepare('SELECT COALESCE(SUM(p.points),0) FROM predictions p JOIN fixtures f ON f.id=p.fixture_id WHERE p.user_id=? AND julianday(f.kickoff_utc)>=julianday(?) AND julianday(f.kickoff_utc)<julianday(?)');
  $q->execute([$uid,$start->format('c'),$end->format('c')]);$points=(int)$q->fetchColumn();$n=count($leagues);$weeks=pcRecentWeeks($db,$uid,pcSeasonYear());$wn=count($weeks);
+ require_once __DIR__.'/inc/streak.php';$streak=pcStreak($db,$uid,pcSeasonYear());
  ?>
-<section class="flowhome flowstrip" aria-label="Your season"><p class="flowhello">Hi, <strong><?=htmlspecialchars((string)$user['display_name'])?></strong></p><a href="/leagues?global=1&amp;table=season&amp;focus=me#my-league-position"><strong><?=$points?></strong> season pts</a><a href="/leagues"><strong><?=$n?></strong> <span class="wideonly">friend </span><?=$n===1?'league':'leagues'?></a><?php if($weeks):?><a class="formlink" href="/my-results?tab=performance"><span>Last <?=$wn>1?$wn.' ':''?><span class="wideonly">gameweek<?=$wn>1?'s':''?></span><span class="phoneonly">GW<?=$wn>1?'s':''?></span></span> <?=pcWeekStrip($weeks)?></a><?php endif;?></section>
+<section class="flowhome flowstrip" aria-label="Your season"><p class="flowhello">Hi, <strong><?=htmlspecialchars((string)$user['display_name'])?></strong></p><a href="/leagues?global=1&amp;table=season&amp;focus=me#my-league-position"><strong><?=$points?></strong> season pts</a><a href="/leagues"><strong><?=$n?></strong> <span class="wideonly">friend </span><?=$n===1?'league':'leagues'?></a><?php if($streak['weeks']>1):?><a class="streak" href="/awards" title="Gameweeks in a row with a pick"><span aria-hidden="true">🔥</span> <strong><?=$streak['weeks']?></strong> <span class="wideonly">gameweeks </span>in a row<?=$streak['open']?' · pick to keep it':''?></a><?php endif;?><?php if($weeks):?><a class="formlink" href="/my-results?tab=performance"><span>Last <?=$wn>1?$wn.' ':''?><span class="wideonly">gameweek<?=$wn>1?'s':''?></span><span class="phoneonly">GW<?=$wn>1?'s':''?></span></span> <?=pcWeekStrip($weeks)?></a><?php endif;?></section>
 <?php }
 // Leagues and the wider competition, under the matches.
 function renderPlayerHomeLeagues(PDO $db,int $uid,array $leagues):void {
