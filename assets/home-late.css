@@ -179,3 +179,7 @@ body.home-screen .guestnudge .closex,body.home-screen .remindernudgeclose{top:0!
 .solonudge p{margin:0 0 10px;line-height:1.45;overflow-wrap:anywhere}.solonudge div{display:flex;flex-wrap:wrap;gap:8px}
 .leaguerows .solonudge{margin:6px 0 0}
 .flowstrip a.streak{gap:5px}
+/* Last Man Standing line: two short rows inside the same height as the FA Cup one */
+.cupbanner.lmsbanner,body.home-screen .cupbanner.lmsbanner{height:46px;padding-top:0;padding-bottom:0}
+.lmsbanner b,.lmsbanner small{display:block;line-height:1.2;white-space:nowrap}.lmsbanner small{font-size:13px;color:var(--text-2)}
+.lmsbanner em{min-width:0;overflow:hidden;text-overflow:ellipsis}
