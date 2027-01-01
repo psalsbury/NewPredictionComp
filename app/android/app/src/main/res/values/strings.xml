@@ -10,4 +10,5 @@
     <string name="shortcut_leagues_long">See my leagues</string>
     <string name="shortcut_cup">FA Cup</string>
     <string name="shortcut_cup_long">FA Cup picks</string>
+    <string name="widget_description">Your next deadline, missing picks and league place.</string>
 </resources>

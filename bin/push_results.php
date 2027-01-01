@@ -1,16 +1,19 @@
 <?php
 declare(strict_types=1);
-// PredictionComp iPhone app push notifications (Pete, 2026-11-21). Run every 10 minutes by predictioncomp-push.timer.
+// PredictionComp app push notifications (iPhone: Pete, 2026-11-21; Android through Firebase: 2027-01-01). Run every 10 minutes by predictioncomp-push.timer.
 // When every match of a matchweek has finished and been scored, each player with the app (push_tokens) who predicted
 // in it gets one notification: their points for the matchweek and their place in their first league.
 //   php push_results.php            send what is due
 //   php push_results.php --test ID  send a test notification to user ID's phones
 // APNs settings: /etc/predictioncomp/apns.json {"key_id","team_id","bundle","key_file"} (the .p8 key from
-// developer.apple.com > Keys). No settings file = nothing is sent.
+// developer.apple.com > Keys). Android uses the Firebase service account in /etc/predictioncomp/fcm.json.
+// A missing settings file = nothing is sent to that kind of phone.
 const PC_ROOT = '/var/www/predictioncomp.com/public_html';
 $cfgFile = '/etc/predictioncomp/apns.json';
-if (!is_readable($cfgFile)) exit(0);
-$cfg = json_decode((string)file_get_contents($cfgFile), true);
+$fcmFile = '/etc/predictioncomp/fcm.json';
+if (!is_readable($cfgFile) && !is_readable($fcmFile)) exit(0);
+$cfg = is_readable($cfgFile) ? json_decode((string)file_get_contents($cfgFile), true) : [];
+$cfg['fcm'] = is_readable($fcmFile) ? json_decode((string)file_get_contents($fcmFile), true) : null;
 $db = new PDO('sqlite:/var/lib/predictioncomp/predictioncomp.sqlite');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec('PRAGMA busy_timeout=5000');
@@ -44,12 +47,47 @@ function apns_send(array $cfg, string $token, string $title, string $body): arra
     return [$code, implode("\n", $lines)];
 }
 
+function fcm_post(string $url, array $headers, string $body): array {
+    $raw = @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => 15, 'ignore_errors' => true]]));
+    $status = isset($http_response_header[0]) && preg_match('~\s(\d{3})~', $http_response_header[0], $m) ? (int)$m[1] : 0;
+    return [$status, (string)$raw];
+}
+
+/** A short-lived Google access token for the Firebase service account. */
+function fcm_access(array $sa): string {
+    static $token = '', $until = 0;
+    if ($token !== '' && time() < $until) return $token;
+    $b64 = fn($s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+    $now = time();
+    $data = $b64(json_encode(['alg' => 'RS256', 'typ' => 'JWT'])) . '.' . $b64(json_encode(['iss' => $sa['client_email'],
+        'scope' => 'https://www.googleapis.com/auth/firebase.messaging', 'aud' => 'https://oauth2.googleapis.com/token', 'iat' => $now, 'exp' => $now + 3600]));
+    openssl_sign($data, $sig, $sa['private_key'], OPENSSL_ALGO_SHA256);
+    [$code, $raw] = fcm_post('https://oauth2.googleapis.com/token', ['Content-Type: application/x-www-form-urlencoded'],
+        http_build_query(['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => $data . '.' . $b64($sig)]));
+    $token = (string)(json_decode($raw, true)['access_token'] ?? '');
+    if ($token === '') fwrite(STDERR, "Firebase sign-in failed: $code\n");
+    $until = $now + 3000;
+    return $token;
+}
+
+/** Sends one alert to one Android phone. $dryRun asks Firebase to check it without delivering. */
+function fcm_send(array $sa, string $device, string $title, string $body, bool $dryRun = false): array {
+    $access = fcm_access($sa);
+    if ($access === '') return [0, 'no access token'];
+    $message = ['message' => ['token' => $device, 'notification' => ['title' => $title, 'body' => $body], 'android' => ['priority' => 'HIGH']]];
+    if ($dryRun) $message['validate_only'] = true;
+    return fcm_post('https://fcm.googleapis.com/v1/projects/' . $sa['project_id'] . '/messages:send',
+        ['Authorization: Bearer ' . $access, 'Content-Type: application/json'], json_encode($message));
+}
+
 function send_user(PDO $db, array $cfg, int $uid, string $title, string $body): int {
-    $s = $db->prepare('SELECT token FROM push_tokens WHERE user_id=?'); $s->execute([$uid]); $sent = 0;
-    foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $tok) {
-        [$code, $resp] = apns_send($cfg, $tok, $title, $body);
+    $s = $db->prepare('SELECT token,platform FROM push_tokens WHERE user_id=?'); $s->execute([$uid]); $sent = 0;
+    foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $tok = $row['token']; $android = $row['platform'] === 'android';
+        if ($android ? !$cfg['fcm'] : empty($cfg['key_id'])) continue; // no settings for this kind of phone yet
+        [$code, $resp] = $android ? fcm_send($cfg['fcm'], $tok, $title, $body) : apns_send($cfg, $tok, $title, $body);
         if ($code === 200) $sent++;
-        elseif ($code === 410 || str_contains($resp, 'BadDeviceToken') || str_contains($resp, 'Unregistered')) $db->prepare('DELETE FROM push_tokens WHERE token=?')->execute([$tok]);
+        elseif ($code === 410 || str_contains($resp, 'BadDeviceToken') || str_contains($resp, 'Unregistered') || str_contains($resp, 'UNREGISTERED')) $db->prepare('DELETE FROM push_tokens WHERE token=?')->execute([$tok]);
         else fwrite(STDERR, "push to user $uid failed: $code $resp\n");
     }
     return $sent;

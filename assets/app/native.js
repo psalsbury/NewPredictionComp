@@ -18,9 +18,12 @@
   const WEB_CLIENT = '368920224445-2kda8mnmsccsg890ttt2iiranrm2j1t7.apps.googleusercontent.com';
   const IOS_CLIENT = '368920224445-1cvoukharum8617el0cgqtt3tja1p68f.apps.googleusercontent.com'; // Google Cloud (PredictionComp project) > iOS client for uk.salsbury.predictioncomp
   const BUNDLE = 'uk.salsbury.predictioncomp';
-  // Android (2026-11-21): Google sign-in through Android's own Credential Manager, no Sign in with Apple, no push yet
-  // (that needs Firebase; reminders still come as local notifications), and the back gesture handled below.
+  // Android (2026-11-21): Google sign-in through Android's own Credential Manager, no Sign in with Apple, and the back
+  // gesture handled below.
   const ANDROID = !!(C.getPlatform && C.getPlatform() === 'android');
+  // Android 1.3 (2027-01-01) added Firebase, for results notifications, and the widget. Older Android apps have the push
+  // plugin but no Firebase, and asking them to register would crash them: the widget plugin tells the two apart.
+  const PUSH_OK = !ANDROID || !!(C.isPluginAvailable && C.isPluginAvailable('WidgetBridge'));
   // Which device the reminder card talks about (Pete, 2026-11-24: it said "this phone" on an iPad too).
   // iPads report a Mac user agent, so a touch screen on "Macintosh" means an iPad; Android tablets leave out "Mobile".
   const UA = navigator.userAgent || '';
@@ -139,7 +142,7 @@
     if (!LN || pref() || !(window.PC && PC.signedIn !== false) || !document.querySelector('#predict, .fixture')) return;
     const box = document.createElement('section');
     box.className = 'pc-remind';
-    box.innerHTML = '<b>Notifications on this ' + DEVICE + '?</b>A reminder 24 hours and 2 hours before the first match you haven\'t predicted in each matchweek or FA Cup round' + (ANDROID ? '' : ', and your points and league place when each matchweek\'s results are in') + '. Nothing else.<div><button type="button" class="on">Turn on</button><button type="button">No thanks</button></div>';
+    box.innerHTML = '<b>Notifications on this ' + DEVICE + '?</b>A reminder 24 hours and 2 hours before the first match you haven\'t predicted in each matchweek or FA Cup round' + (PUSH_OK ? ', and your points and league place when each matchweek\'s results are in' : '') + '. Nothing else.<div><button type="button" class="on">Turn on</button><button type="button">No thanks</button></div>';
     const [yes, no] = box.querySelectorAll('button');
     yes.onclick = async () => {
       let ok = false;
@@ -161,11 +164,11 @@
   // ---------- Push notifications (matchweek results, sent by the server) ----------
   let pushListening = false;
   async function registerPush() {
-    if (!Push || ANDROID || pref() !== 'on') return; // Android push needs Firebase (google-services.json): not set up yet
+    if (!Push || !PUSH_OK || pref() !== 'on') return;
     try {
       if (!pushListening) {
         pushListening = true;
-        await Push.addListener('registration', t => { call('app_push_register', { token: t.value }).catch(() => {}); });
+        await Push.addListener('registration', t => { call('app_push_register', { token: t.value, platform: ANDROID ? 'android' : 'ios' }).catch(() => {}); });
         await Push.addListener('registrationError', e => console.warn('push', e));
         await Push.addListener('pushNotificationActionPerformed', () => { if (!/^\/?$/.test(location.pathname)) location.href = '/#predict'; });
       }

@@ -97,15 +97,16 @@ function pc_app_api(PDO $db,array $user,int $uid,string $api,array $in):void{
   }
   echo json_encode(['ok'=>true,'weeks'=>array_values($weeks),'cup'=>pcCupReminders($db,$uid)]);exit;
  }
- // Push notifications: the app sends its APNs device token once the player allows notifications.
+ // Push notifications: the app sends its device token (Apple's, or Firebase's on Android) once the player allows them.
  if($api==='app_push_register'){
   if(!pc_csrf_ok($in))pc_auth_error(403,'Please refresh the page and try again.');
   if($uid<1){http_response_code(401);echo json_encode(['ok'=>false,'error'=>'Sign in first.']);exit;}
-  $tok=preg_replace('/[^a-f0-9]/','',strtolower((string)($in['token']??'')));
-  if(strlen($tok)<32||strlen($tok)>200){http_response_code(400);echo json_encode(['ok'=>false,'error'=>'Bad token']);exit;}
+  $platform=($in['platform']??'')==='android'?'android':'ios';$raw=(string)($in['token']??'');
+  $tok=$platform==='android'?preg_replace('/[^A-Za-z0-9_:\-]/','',$raw):preg_replace('/[^a-f0-9]/','',strtolower($raw));
+  if(strlen($tok)<32||strlen($tok)>($platform==='android'?400:200)){http_response_code(400);echo json_encode(['ok'=>false,'error'=>'Bad token']);exit;}
   pc_app_tables($db);
-  $db->prepare("INSERT INTO push_tokens(token,user_id,platform,created_at,last_seen,session_hash) VALUES(?,?,'ios',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?)
-   ON CONFLICT(token) DO UPDATE SET user_id=excluded.user_id,last_seen=CURRENT_TIMESTAMP,session_hash=excluded.session_hash")->execute([$tok,$uid,pc_session_hash((string)($_COOKIE['pc_token']??''))]);
+  $db->prepare("INSERT INTO push_tokens(token,user_id,platform,created_at,last_seen,session_hash) VALUES(?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?)
+   ON CONFLICT(token) DO UPDATE SET user_id=excluded.user_id,platform=excluded.platform,last_seen=CURRENT_TIMESTAMP,session_hash=excluded.session_hash")->execute([$tok,$uid,$platform,pc_session_hash((string)($_COOKIE['pc_token']??''))]);
   echo json_encode(['ok'=>true]);exit;
  }
  // Home Screen widget: the app stores this token in the shared App Group; the widget fetches ?api=widget&wt=TOKEN.
