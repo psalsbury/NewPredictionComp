@@ -79,8 +79,9 @@ function pcLmsLoad(PDO $db,int $season,?int $now=null):array{
  $weeks=pcLmsWeeks($db,$season);$picks=pcLmsPicks($db,$season);
  return ['weeks'=>$weeks,'picks'=>$picks,'state'=>pcLmsState($weeks,$picks,PC_LMS_FIRST[$season]??1,$now)];
 }
-/** Saves this gameweek's pick; returns null, or an error message. */
-function pcLmsSave(PDO $db,int $season,int $uid,int $gw,string $team,?int $now=null):?string{
+/** Saves this gameweek's pick; returns null, or an error message.
+ * For a visitor ($uid 0), $create makes the player once the pick is known to be good: it returns their id, or an error message. */
+function pcLmsSave(PDO $db,int $season,int $uid,int $gw,string $team,?int $now=null,?callable $create=null):?string{
  $now??=time();$db->exec('BEGIN IMMEDIATE');
  try{
   ['weeks'=>$weeks,'picks'=>$picks,'state'=>$s]=pcLmsLoad($db,$season,$now);$error=null;
@@ -91,12 +92,24 @@ function pcLmsSave(PDO $db,int $season,int $uid,int $gw,string $team,?int $now=n
   elseif($old!==null&&($m=pcLmsMatch($week,$old))&&$m['ko']<=$now&&!pcLmsOff($m,$week))$error=$old.' have kicked off, so your pick is locked.';
   elseif($match['ko']<=$now||pcLmsOff($match,$week)||pcLmsFinal($match))$error=$team.' have already kicked off.';
   elseif(isset($s['used'][$uid][$team])&&$s['used'][$uid][$team]!==$gw)$error='You used '.$team.' in gameweek '.$s['used'][$uid][$team].'.';
+  elseif($uid<1&&(!$create||!is_int($made=$create())))$error=$create?(string)$made:'Sign in to play.';
   else{
+   if($uid<1)$uid=$made;
    $db->prepare('INSERT INTO lms_picks(user_id,season,gameweek,team) VALUES(?,?,?,?) ON CONFLICT(user_id,season,gameweek) DO UPDATE SET team=excluded.team,saved_at=CURRENT_TIMESTAMP')->execute([$uid,$season,$gw,$team]);
    $db->prepare('UPDATE users SET first_played_at=CURRENT_TIMESTAMP WHERE id=? AND first_played_at IS NULL')->execute([$uid]);
   }
   $db->exec('COMMIT');return $error;
  }catch(Throwable $e){try{$db->exec('ROLLBACK');}catch(PDOException $x){}throw $e;}
+}
+/** A new guest player, as on the Play page (same name rules and sign-up limit). Returns their id, or why not. */
+function pcLmsGuest(PDO $db,string $name):int|string{
+ $name=trim((string)preg_replace('/\s+/u',' ',$name));
+ if($bad=pc_display_name_error($db,$name))return $bad[1];
+ [$ip,$full]=pc_signup_check($db);if($full)return PC_SIGNUPS_FULL;
+ $db->prepare('INSERT INTO users(token,display_name,guest_since,onboarding_seen) VALUES(?,?,CURRENT_TIMESTAMP,1)')->execute([bin2hex(random_bytes(16)),$name]);
+ $id=(int)$db->lastInsertId();
+ $db->prepare('INSERT INTO guest_signups(ip_hash,created_at) VALUES(?,?)')->execute([$ip,time()]);
+ return $id;
 }
 /** Where the game is: "starts gameweek 20" until its first kick-off, then "week 2, gameweek 21". */
 function pcLmsWhen(array $week,int $gw,int $start,?int $now=null):string{

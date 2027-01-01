@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require __DIR__.'/../inc/lms.php';
 require __DIR__.'/../inc/streak.php';
+require __DIR__.'/../password-auth.php';
 $fails=0;$ok=function(bool $c,string $what)use(&$fails){echo ($c?'ok   ':'FAIL ').$what."\n";if(!$c)$fails++;};
 $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $db->exec('CREATE TABLE fixtures(id INTEGER PRIMARY KEY,home TEXT,away TEXT,kickoff_utc TEXT,status TEXT,home_score INTEGER,away_score INTEGER)');
@@ -68,6 +69,18 @@ $ok(pcStreak($db,1,2026,$base+8*86400)['weeks']===2,'two gameweeks in a row');
 $db->exec('DELETE FROM predictions WHERE fixture_id=3');
 $ok(pcStreak($db,1,2026,$base+7*86400-3600)===['weeks'=>1,'open'=>true],'this week still open keeps the run');
 $ok(pcStreak($db,1,2026,$base+9*86400)['weeks']===0,'a missed week ends it');
+// a visitor joins by picking: the player is only made if the pick is good
+$db->exec("ALTER TABLE users ADD COLUMN token TEXT");$db->exec("ALTER TABLE users ADD COLUMN display_name TEXT");$db->exec("ALTER TABLE users ADD COLUMN guest_since TEXT");$db->exec("ALTER TABLE users ADD COLUMN onboarding_seen INTEGER");
+$db->exec('CREATE TABLE guest_signups(ip_hash TEXT,created_at INTEGER)');$db->exec('DELETE FROM lms_picks');$db->exec("UPDATE fixtures SET status='NS',home_score=NULL,away_score=NULL");
+$join=fn(string $team,string $name)=>pcLmsSave($db,2026,0,20,$team,$before,fn()=>pcLmsGuest($db,$name));
+$count=fn()=>(int)$db->query('SELECT COUNT(*) FROM users')->fetchColumn();$n=$count();
+$ok(pcLmsSave($db,2026,0,20,'A',$before)!==null,'no pick without a player');
+$ok($join('Z','Newcomer')!==null&&$count()===$n,'a bad pick makes no player');
+$ok($join('A','x')!==null&&$count()===$n,'a bad name makes no player');
+$ok($join('A','Newcomer')===null&&$count()===$n+1&&$db->query("SELECT team FROM lms_picks")->fetchAll(PDO::FETCH_COLUMN)===['A'],'a visitor joins with one pick');
+$ok($join('C','newcomer')!==null&&$count()===$n+1,'a taken name is refused');
+for($i=0;$i<9;$i++)$last=$join('A','Player'.$i);
+$ok($last===PC_SIGNUPS_FULL,'no more than 8 new players an hour from one place');
 $w=['fixtures'=>[['ko'=>1000]]];
 $ok(pcLmsWhen($w,20,20,999)==='starts gameweek 20','before the first kick-off it says when it starts');
 $ok(pcLmsWhen($w,20,20,1001)==='week 1, gameweek 20'&&pcLmsWhen($w,22,20,999)==='week 3, gameweek 22','then which week of the game');

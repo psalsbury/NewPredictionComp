@@ -20,11 +20,15 @@ function pc_suggest_name(PDO $db):string{
 }
 /* At most 8 new players an hour and 30 a day from one connection, guests and email sign-ups together. Returns the key to record. */
 function pc_signup_limit(PDO $db):string{
+ [$ip,$full]=pc_signup_check($db);if($full)pc_auth_error(429,PC_SIGNUPS_FULL);return $ip;
+}
+const PC_SIGNUPS_FULL='Lots of new players have joined from this connection. Please try again later.';
+/** [key to record, true when this connection has had its share], without ending the request. */
+function pc_signup_check(PDO $db):array{
  $ip=hash('sha256','guest|'.($_SERVER['REMOTE_ADDR']??''));$now=time();
  $db->prepare('DELETE FROM guest_signups WHERE created_at<?')->execute([$now-86400]);
  $q=$db->prepare('SELECT SUM(created_at>=?),COUNT(*) FROM guest_signups WHERE ip_hash=?');$q->execute([$now-3600,$ip]);[$hour,$day]=array_map('intval',$q->fetch(PDO::FETCH_NUM));
- if($hour>=8||$day>=30)pc_auth_error(429,'Lots of new players have joined from this connection. Please try again later.');
- return $ip;
+ return [$ip,$hour>=8||$day>=30];
 }
 /* Guest play: a visitor confirms a display name and their browser token becomes a player.
  * No email is needed, but guests are only listed on the global table once they have

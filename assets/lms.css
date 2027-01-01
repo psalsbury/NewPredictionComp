@@ -30,3 +30,7 @@
 @media(max-width:720px){.lmspage{padding:18px 14px}.lmspage h1{margin:0;font-size:32px}}
 @media(max-width:480px){.lmsmatch{grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:4px}.lmsteam{gap:6px;padding:8px}.lmsteam img{width:24px;height:24px}.lmsteam strong{font-size:14px}}
 .lmshow{max-width:700px;margin-top:28px;line-height:1.6;color:var(--text-2)}.lmshow h2{color:var(--text)}.lmshow a{color:var(--gold)}.lmshow ol{padding-left:22px}
+.lmsname{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--ink-1)}
+.lmsname label{display:block;margin-bottom:6px;font-weight:600}.lmsname input{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--ink-2);color:var(--text);font:inherit;font-size:16px}
+.lmsname p{margin:8px 0 0;font-size:14px;color:var(--text-2)}.lmsname a,.lmsnote a{color:var(--gold)}
+.lmsname .lmshp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
