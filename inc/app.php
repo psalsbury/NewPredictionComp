@@ -109,6 +109,12 @@ function pc_app_api(PDO $db,array $user,int $uid,string $api,array $in):void{
    ON CONFLICT(token) DO UPDATE SET user_id=excluded.user_id,platform=excluded.platform,last_seen=CURRENT_TIMESTAMP,session_hash=excluded.session_hash")->execute([$tok,$uid,$platform,pc_session_hash((string)($_COOKIE['pc_token']??''))]);
   echo json_encode(['ok'=>true]);exit;
  }
+ // The app's notifications switch turned off: forget the token this sign-in registered.
+ if($api==='app_push_off'){
+  if(!pc_csrf_ok($in))pc_auth_error(403,'Please refresh the page and try again.');
+  if($uid>0){pc_app_tables($db);$db->prepare('DELETE FROM push_tokens WHERE user_id=? AND session_hash=?')->execute([$uid,pc_session_hash((string)($_COOKIE['pc_token']??''))]);}
+  echo json_encode(['ok'=>true]);exit;
+ }
  // Home Screen widget: the app stores this token in the shared App Group; the widget fetches ?api=widget&wt=TOKEN.
  if($api==='app_widget_token'){
   if(!pc_csrf_ok($in))pc_auth_error(403,'Please refresh the page and try again.');

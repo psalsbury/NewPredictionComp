@@ -34,6 +34,12 @@
   // the footer's About / Privacy Policy / Contact links go in the Football menu instead
   const addInfoLinks = () => document.querySelectorAll('.footballitems').forEach(m => {
     if (m.querySelector('.pc-info')) return;
+    if (LN) {
+      const n = document.createElement('a'); n.href = '/?notifications=1'; n.textContent = 'Notifications'; n.className = 'pc-info';
+      // on pages that can't talk to the server (no PC.csrf) the link goes to the home page, which opens the switch
+      n.addEventListener('click', e => { if (!(window.PC && PC.csrf)) return; e.preventDefault(); const d = n.closest('details'); if (d) d.open = false; notifySettings(); });
+      m.append(n);
+    }
     for (const [h, t] of [['/about', 'About'], ['/privacy', 'Privacy Policy'], ['/contact', 'Contact']]) {
       const a = document.createElement('a'); a.href = h; a.textContent = t; a.className = 'pc-info'; m.append(a);
     }
@@ -49,6 +55,13 @@
 .pc-remind b{display:block;font-size:16px;margin-bottom:4px}.pc-remind div{display:flex;gap:10px;margin-top:10px}
 .pc-remind button{flex:1;min-height:40px;border-radius:8px;border:1px solid #7fb8d8;background:transparent;color:inherit;font:600 15px/1 inherit}
 .pc-remind button.on{background:#7fe0b0;border-color:#7fe0b0;color:#06243a}
+.pc-notify{box-sizing:border-box;width:calc(100% - 40px);max-width:360px;padding:18px;border-radius:14px;background:#12324a;color:#eef5f8;border:1px solid #2a5b7c;font:15px/1.4 -apple-system,system-ui,sans-serif}
+.pc-notify::backdrop{background:rgba(0,0,0,.6)}.pc-notify h2{margin:0 0 8px;font-size:18px;color:inherit}.pc-notify p{margin:0 0 12px}
+.pc-notify button{display:block;width:100%;min-height:44px;margin:0;border-radius:8px;border:1px solid #7fb8d8;background:transparent;color:inherit;font:600 15px/1 inherit;cursor:pointer}
+.pc-notify button+button{margin-top:10px}.pc-notify button.sw{display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.pc-notify .sw i{position:relative;width:46px;height:26px;border-radius:13px;background:#5b7285;flex:none}
+.pc-notify .sw i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.pc-notify .sw[aria-checked="true"] i{background:#2fbf86}.pc-notify .sw[aria-checked="true"] i::after{left:23px}
 .in-app .matchodds,.in-app .oddsprices,.in-app .oddskey,.in-app .oddsnote,.in-app .scoreoddspanel,.in-app .resultsodds,.in-app .remindernudge,.in-app #installApp,.in-app .installapp,.in-app [data-install],.in-app [data-install-app],.in-app a[href="/install"]{display:none!important}
 /* the website lays Google's invisible button over a drawn one; in the app the native buttons show instead */
 /* £1 a match (My Results) stays in the app (Pete, 2026-11-21): show its panel despite the odds rule above */
@@ -138,18 +151,55 @@
       if (list.length) await LN.schedule({ notifications: list });
     } catch (e) { console.warn('reminders', e); }
   }
+  const WHAT = 'A reminder 24 hours and 2 hours before the first match you haven\'t predicted in each matchweek or FA Cup round' + (PUSH_OK ? ', and your points and league place when each matchweek\'s results are in' : '') + '. Nothing else.';
+  const BLOCKED = 'Notifications are off for PredictionComp. You can switch them on in your ' + DEVICE + '\'s Settings app' + (ANDROID ? ' (Apps > PredictionComp > Notifications).' : '.');
+  async function turnOn() {
+    let ok = false;
+    try { ok = (await LN.requestPermissions()).display === 'granted'; } catch (e) {}
+    setPref(ok ? 'on' : 'off');
+    if (ok) { schedule(); registerPush(); }
+    return ok;
+  }
+  async function turnOff() {
+    await call('app_push_off', {}); // first: if the server can't be told, the switch stays on
+    setPref('off');
+    try {
+      const pending = (await LN.getPending()).notifications || [];
+      if (pending.length) await LN.cancel({ notifications: pending.map(n => ({ id: n.id })) });
+    } catch (e) { console.warn('reminders', e); }
+  }
+  const isOn = async () => { if (pref() !== 'on') return false; try { return (await LN.checkPermissions()).display === 'granted'; } catch (e) { return false; } };
+  // The switch (Football menu > Notifications): "No thanks" on the first card used to be final.
+  async function notifySettings() {
+    if (!LN || document.querySelector('.pc-notify[open]')) return;
+    const box = document.createElement('dialog');
+    box.className = 'pc-notify';
+    box.setAttribute('aria-labelledby', 'pcNotifyTitle');
+    box.innerHTML = '<h2 id="pcNotifyTitle">Notifications</h2><p>' + WHAT + '</p><button type="button" class="sw" role="switch" aria-checked="false"><span>On this ' + DEVICE + '</span><i></i></button><p role="status" style="margin:10px 0"></p><button type="button">Close</button>';
+    const [sw, close] = box.querySelectorAll('button'), msg = box.querySelector('[role=status]');
+    const show = async () => sw.setAttribute('aria-checked', String(await isOn()));
+    sw.onclick = async () => {
+      sw.disabled = true; msg.textContent = '';
+      try {
+        if (await isOn()) await turnOff();
+        else if (!(await turnOn())) msg.textContent = BLOCKED;
+        document.querySelectorAll('.pc-remind').forEach(el => el.remove());
+      } catch (e) { msg.textContent = e.message; }
+      await show(); sw.disabled = false;
+    };
+    close.onclick = () => { box.close(); box.remove(); };
+    box.addEventListener('close', () => box.remove());
+    await show();
+    document.body.appendChild(box);
+    box.showModal();
+  }
   function offerReminders() {
     if (!LN || pref() || !(window.PC && PC.signedIn !== false) || !document.querySelector('#predict, .fixture')) return;
     const box = document.createElement('section');
     box.className = 'pc-remind';
-    box.innerHTML = '<b>Notifications on this ' + DEVICE + '?</b>A reminder 24 hours and 2 hours before the first match you haven\'t predicted in each matchweek or FA Cup round' + (PUSH_OK ? ', and your points and league place when each matchweek\'s results are in' : '') + '. Nothing else.<div><button type="button" class="on">Turn on</button><button type="button">No thanks</button></div>';
+    box.innerHTML = '<b>Notifications on this ' + DEVICE + '?</b>' + WHAT + ' You can change this in the Football menu.<div><button type="button" class="on">Turn on</button><button type="button">No thanks</button></div>';
     const [yes, no] = box.querySelectorAll('button');
-    yes.onclick = async () => {
-      let ok = false;
-      try { ok = (await LN.requestPermissions()).display === 'granted'; } catch (e) {}
-      setPref(ok ? 'on' : 'off'); box.remove(); if (ok) { schedule(); registerPush(); }
-      else alert('Notifications are off for PredictionComp. You can switch them on in your ' + DEVICE + '\'s Settings app' + (ANDROID ? ' (Apps > PredictionComp > Notifications).' : '.'));
-    };
+    yes.onclick = async () => { const ok = await turnOn(); box.remove(); if (!ok) alert(BLOCKED); };
     no.onclick = () => { setPref('off'); box.remove(); };
     const main = document.querySelector('main') || document.body;
     main.insertBefore(box, main.firstChild);
@@ -168,7 +218,7 @@
     try {
       if (!pushListening) {
         pushListening = true;
-        await Push.addListener('registration', t => { call('app_push_register', { token: t.value, platform: ANDROID ? 'android' : 'ios' }).catch(() => {}); });
+        await Push.addListener('registration', t => { if (pref() === 'on') call('app_push_register', { token: t.value, platform: ANDROID ? 'android' : 'ios' }).catch(() => {}); });
         await Push.addListener('registrationError', e => console.warn('push', e));
         await Push.addListener('pushNotificationActionPerformed', () => { if (!/^\/?$/.test(location.pathname)) location.href = '/#predict'; });
       }
@@ -273,7 +323,10 @@
   }
 
   const start = () => {
-    wrapApi(); netChanged(); renderSignIn(); offerReminders(); schedule(); registerPush(); linkWidget();
+    wrapApi(); netChanged(); renderSignIn();
+    if (new URLSearchParams(location.search).has('notifications')) { history.replaceState(null, '', location.pathname); notifySettings(); }
+    else offerReminders();
+    schedule(); registerPush(); linkWidget();
     new MutationObserver(renderSignIn).observe(document.body, { childList: true, subtree: true });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
