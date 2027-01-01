@@ -20,6 +20,7 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
   sim1_slayer  🤖 Bot slayer              beat SIM1's average in 3 completed gameweeks in a row
   bots_5, bots_10  Bot basher, Bot master beat a bot level (any beat_simN) in 5 / 10 different gameweeks, not
                                           necessarily in a row; counted over all seasons
+  lms_winner   🧍 Last one standing       won a game of Last Man Standing (rules in inc/lms.php)
   shock        😲 Shock caller            right result that had a 1 in 4 chance or less (pre-kick-off price of 4 or more)
 Given once each, the first time a player gets there:
   first_exact, joker_right, full_set (a home win, a draw and an away win right in a gameweek), exact_10 (10 exact scores),
@@ -30,7 +31,7 @@ Given once each, the first time a player gets there:
 Points for the gameweek/month awards are competition points (predictions.points, joker included);
 the accuracy awards use the raw 5/3/0 rule from bin/scoring.py.
 """
-import argparse, os, sqlite3
+import argparse, json, os, sqlite3, subprocess
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -48,6 +49,26 @@ def when(s):
 
 def label_score(h, a):
     return f'{h}–{a}'
+
+
+def lms_games(gws, picks, now):
+    """Finished Last Man Standing games, worked out by lms_winners.php."""
+    seasons = {}
+    for (season, gw), fs in gws.items():
+        weeks = seasons.setdefault(season, {'weeks': {}, 'picks': {}})['weeks']
+        live = [{k: f[k] for k in ('id', 'home', 'away', 'kickoff_utc', 'status', 'home_score', 'away_score')} for f in fs if f['status'] != 'SIM']
+        if live:
+            weeks[gw] = live
+    for season, gw, uid, team in picks:
+        if season in seasons:
+            seasons[season]['picks'].setdefault(gw, {})[uid] = team
+    seasons = {s: d for s, d in seasons.items() if d['picks']}
+    if not seasons:
+        return []
+    helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lms_winners.php')
+    run = subprocess.run(['php', helper], input=json.dumps({'now': int(now.timestamp()), 'seasons': seasons}),
+                         capture_output=True, text=True, timeout=60, check=True)
+    return json.loads(run.stdout)
 
 
 def compute(c, now):
@@ -217,6 +238,18 @@ def compute(c, now):
                     once(uid, 'regular', week, '📅 Regular', f'Five full gameweeks, reached in gameweek {gw}')
             if picks[uid] >= 8 and picks[uid] == len(fids) and correct[uid] == picks[uid]:
                 awards.append((uid, 'perfect', period, '💯 Perfect week', f'Gameweek {gw} · every result right ({picks[uid]}/{picks[uid]})', None))
+
+    # Last Man Standing: keyed to the gameweek the game was won in
+    try:
+        picks = c.execute('SELECT season,gameweek,user_id,team FROM lms_picks ORDER BY saved_at,user_id').fetchall()
+    except sqlite3.OperationalError:
+        picks = []
+    for g in lms_games(gws, [tuple(r) for r in picks], now):
+        for uid in g['winners']:
+            if uid in humans:
+                shared = '' if len(g['winners']) == 1 else ', shared'
+                awards.append((uid, 'lms_winner', f"gw:{g['season']}-{g['end']}", '🧍 Last one standing',
+                               f"Game {g['game']} · beat {g['entrants'] - len(g['winners'])} in gameweek {g['end']}{shared}", None))
 
     # playing streaks: a gameweek only breaks a run once all its matches have kicked off
     run = defaultdict(int)

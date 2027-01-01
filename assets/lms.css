@@ -1,7 +1,7 @@
 /* /last-man-standing */
 *{box-sizing:border-box}body{margin:0}
 .lmspage h1{text-transform:uppercase}
-.lmsrule,.lmsempty,.lmsnote{margin:6px 0 0;color:var(--text-2)}.lmsnote{font-size:14px}
+.lmsrule,.lmsempty,.lmsnote{margin:6px 0 0;color:var(--text-2)}.lmsrule a{color:var(--gold)}.lmsnote{font-size:14px}
 .lmsstatus{margin:18px 0 0;font-size:18px;color:var(--text-2)}.lmsstatus b{color:var(--gold)}
 .lmscols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start;margin-top:14px}
 .lmspage h2{margin:20px 0 8px;font-size:21px}

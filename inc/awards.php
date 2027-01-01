@@ -74,6 +74,7 @@ function pcAwardCatalogue():array{return [
  'beat_sim1'=>['','Beat the Expert bots','In a gameweek','hard','Outscore every Expert bot in a gameweek.'],
  'bots_10'=>['','Bot master','Beat the bots in 10 gameweeks','hard','Outscore all the bots at any one level, in 10 different gameweeks. They don’t have to be in a row.'],
  'sim1_slayer'=>['🤖','Bot slayer','Beat the Expert bots 3 weeks running','hard','Beat the average Expert bot three gameweeks running.'],
+ 'lms_winner'=>['🧍','Last one standing','Win Last Man Standing','hard','Be the last player left in a game of Last Man Standing, against everyone playing. Shared if the last ones go out together.'],
  'lone_wolf'=>['🐺','Lone wolf','Exact score nobody else picked','hard','Be the only one on the whole site, bots included, to pick the exact score.'],
  'perfect'=>['💯','Perfect week','Every result right','hard','Get every result right in a gameweek (at least 8 matches).'],
  'month_best'=>['🏆','Player of the month','Top player of the month','hard','Score the most points of any real player in a month (at least 5 picks). Bots are not included.'],
