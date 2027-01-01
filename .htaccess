@@ -68,3 +68,7 @@ Header set Cache-Control "public, max-age=604800"
 Header set Cache-Control "no-cache"
 </Files>
 </IfModule>
+# iPhone app links: Apple expects JSON (2027-01-01)
+<Files "apple-app-site-association">
+ForceType application/json
+</Files>

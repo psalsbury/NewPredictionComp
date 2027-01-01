@@ -4,7 +4,7 @@
 import os, re, shutil, plistlib
 S = 'src/ios'
 A = 'ios/App/App'
-for f in ('AppViewController.swift', 'WidgetBridgePlugin.swift'):
+for f in ('AppViewController.swift', 'WidgetBridgePlugin.swift', 'SceneDelegate.swift'):
     shutil.copy(f'{S}/{f}', f'{A}/{f}')
 os.makedirs('ios/App/PCWidget', exist_ok=True)
 for f in ('PCWidget.swift', 'Info.plist', 'PCWidget.entitlements'):
@@ -36,6 +36,8 @@ if 'capacitorDidRegisterForRemoteNotifications' not in s:
 ent = f'{A}/App.entitlements'
 e = plistlib.load(open(ent, 'rb'))
 e['aps-environment'] = 'production'
+# Invite, league and FA Cup links open in the app (the site lists it in /.well-known/apple-app-site-association)
+e['com.apple.developer.associated-domains'] = ['applinks:predictioncomp.com']
 e['com.apple.security.application-groups'] = ['group.uk.salsbury.predictioncomp']
 plistlib.dump(e, open(ent, 'wb'))
 # Sharing picture cards (2026-12-22): the Share sheet's "Save Image" crashes without this text, and Apple wants the
@@ -43,6 +45,10 @@ plistlib.dump(e, open(ent, 'wb'))
 ip = f'{A}/Info.plist'
 pl = plistlib.load(open(ip, 'rb'))
 pl['NSPhotoLibraryAddUsageDescription'] = 'Lets you save the cards you share, such as your league race, to your photos.'
+# Icon shortcuts, the same three as Android's (SceneDelegate.swift opens them)
+pl['UIApplicationShortcutItems'] = [
+    {'UIApplicationShortcutItemType': t, 'UIApplicationShortcutItemTitle': title, 'UIApplicationShortcutItemIconSymbolName': icon}
+    for t, title, icon in (('picks', 'Make my picks', 'square.and.pencil'), ('leagues', 'My leagues', 'person.3'), ('cup', 'FA Cup picks', 'trophy'))]
 plistlib.dump(pl, open(ip, 'wb'))
 plistlib.dump({'NSPrivacyTracking': False, 'NSPrivacyTrackingDomains': [], 'NSPrivacyCollectedDataTypes': [],
     'NSPrivacyAccessedAPITypes': [{'NSPrivacyAccessedAPIType': 'NSPrivacyAccessedAPICategoryFileTimestamp', 'NSPrivacyAccessedAPITypeReasons': ['C617.1']}]},

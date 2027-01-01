@@ -58,6 +58,33 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>square.and.pencil</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Make my picks</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>picks</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>person.3</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>My leagues</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>leagues</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>trophy</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>FA Cup picks</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>cup</string>
+		</dict>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

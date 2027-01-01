@@ -1,0 +1,22 @@
+{
+ "applinks": {
+  "details": [
+   {
+    "appIDs": [
+     "PXVHAT4H3F.uk.salsbury.predictioncomp"
+    ],
+    "components": [
+     {
+      "/": "/join/*"
+     },
+     {
+      "/": "/league/*"
+     },
+     {
+      "/": "/fa-cup"
+     }
+    ]
+   }
+  ]
+ }
+}
