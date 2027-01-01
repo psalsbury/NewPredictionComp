@@ -98,12 +98,17 @@ function pcLmsSave(PDO $db,int $season,int $uid,int $gw,string $team,?int $now=n
   $db->exec('COMMIT');return $error;
  }catch(Throwable $e){try{$db->exec('ROLLBACK');}catch(PDOException $x){}throw $e;}
 }
+/** Where the game is: "starts gameweek 20" until its first kick-off, then "week 2, gameweek 21". */
+function pcLmsWhen(array $week,int $gw,int $start,?int $now=null):string{
+ if($gw===$start&&$week['fixtures'][0]['ko']>($now??time()))return 'starts gameweek '.$gw;
+ return 'week '.($gw-$start+1).', gameweek '.$gw;
+}
 /** Line for the Play page. '' if anything goes wrong, so the picks page never suffers. */
 function pcLmsBanner(PDO $db,int $uid,int $season):string{
  try{
-  if(!pcLmsReady($db))return '';['picks'=>$picks,'state'=>$s]=pcLmsLoad($db,$season);$gw=$s['week'];if($gw===null)return '';
+  if(!pcLmsReady($db))return '';['weeks'=>$weeks,'picks'=>$picks,'state'=>$s]=pcLmsLoad($db,$season);$gw=$s['week'];if($gw===null)return '';
   $in=in_array($uid,$s['entrants'],true)&&!isset($s['out'][$uid]);$team=$picks[$gw][$uid]??null;
   $say=$team!==null&&!isset($s['out'][$uid])?'✓ '.$team:($in?'Pick your team':($s['joining']?'Join now':(isset($s['out'][$uid])?'You’re out':'See who’s left')));
-  return '<a class="cupbanner lmsbanner" href="/last-man-standing"><span aria-hidden="true">🧍</span><span><b>Last Man Standing</b> gameweek '.$gw.'</span><em>'.htmlspecialchars($say).' <span aria-hidden="true">→</span></em></a>';
+  return '<a class="cupbanner lmsbanner" href="/last-man-standing"><span aria-hidden="true">🧍</span><span><b>Last Man Standing</b> '.pcLmsWhen($weeks[$gw],$gw,(int)$s['start']).'</span><em>'.htmlspecialchars($say).' <span aria-hidden="true">→</span></em></a>';
  }catch(Throwable $e){error_log('LMS banner: '.$e->getMessage());return '';}
 }

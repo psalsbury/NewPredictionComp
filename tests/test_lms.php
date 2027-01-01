@@ -68,4 +68,7 @@ $ok(pcStreak($db,1,2026,$base+8*86400)['weeks']===2,'two gameweeks in a row');
 $db->exec('DELETE FROM predictions WHERE fixture_id=3');
 $ok(pcStreak($db,1,2026,$base+7*86400-3600)===['weeks'=>1,'open'=>true],'this week still open keeps the run');
 $ok(pcStreak($db,1,2026,$base+9*86400)['weeks']===0,'a missed week ends it');
+$w=['fixtures'=>[['ko'=>1000]]];
+$ok(pcLmsWhen($w,20,20,999)==='starts gameweek 20','before the first kick-off it says when it starts');
+$ok(pcLmsWhen($w,20,20,1001)==='week 1, gameweek 20'&&pcLmsWhen($w,22,20,999)==='week 3, gameweek 22','then which week of the game');
 echo $fails?"$fails FAILED\n":"ALL PASS\n";exit($fails?1:0);

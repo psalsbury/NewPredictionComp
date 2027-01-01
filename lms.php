@@ -64,7 +64,7 @@ $fonts='';foreach(['barlow-500','barlow-600','barlow-700','barlow-condensed-700'
 <h1>Last Man Standing</h1><p class="lmsrule">Pick one team to win each gameweek. If they win you’re through; a draw or defeat and you’re out. You can’t pick the same team twice. The last one left wins the <a href="/awards?award=lms_winner">Last one standing</a> award.</p>
 <?php if(!$week):?><p class="lmsempty">The next game opens when the next gameweek’s fixtures are in.</p>
 <?php else:?>
-<p class="lmsstatus"><b>Game <?=(int)$s['game']?></b> · Gameweek <?=$gw?> · <?=$entrants?($s['joining']?$entrants.($entrants===1?' player':' players').' in so far':$left.' of '.$entrants.' still in'):'Open now'?></p>
+<p class="lmsstatus"><b>Game <?=(int)$s['game']?></b> · <?=ucfirst(pcLmsWhen($week,$gw,(int)$s['start']))?> · <?=$entrants?($s['joining']?$entrants.($entrants===1?' player':' players').' in so far':$left.' of '.$entrants.' still in'):'Open now'?></p>
 <div class="lmscols"><section aria-label="Your pick">
 <?php if($error):?><p class="lmssay bad" role="alert"><?=$e($error)?></p><?php endif;?>
 <p class="lmssay<?=$out?' out':''?>" role="status"><?=$say?></p><?php if($uid<1):?><p><a class="btn" href="/#predict">Play free</a></p><?php endif;?>
