@@ -43,7 +43,7 @@ function pcAwardPopup(string $k,array $won,array $winners,array $race,array $pro
  if(isset($race[$k])){$r=$race[$k];$h.='<p class="awardrace">'.$e($r['label']).': '.($r['me']!==null?'you <b>'.$r['me'].'</b>, ':'').$e($r['who']).' <b>'.$r['bot'].'</b></p>';}
  if(!$n&&isset($progress[$k]))$h.='<p class="awardrace">You: <b>'.min($progress[$k][0],$progress[$k][1]).'</b> of '.$progress[$k][1].'</p>';
  if($n){$h.='<h3>You won it</h3><ul>';foreach($mine as $a)$h.='<li>'.$e($a['detail']).'</li>';$h.='</ul>';}
- $h.='<p class="awardholders">'.($holders?'Won by '.$holders.' player'.($holders===1?'':'s'):'Nobody has won this yet').'<br>Premier League matches only</p>';
+ $h.='<p class="awardholders">'.($holders?'Won by '.$holders.' player'.($holders===1?'':'s'):'Nobody has won this yet').'<br>'.($k==='cup_winner'?'FA Cup ties only':'Premier League matches only').'</p>';
  if($n)$h.='<button type="button" class="sharecardbtn" data-card="award" data-player="'.$e($player).'" data-award="'.$e($group==='bots'?'Top of the Bots: '.$name:$name).'" data-detail="'.$e($mine[0]['detail']).'" data-how="'.$e($how).'">Share</button>';
  return $h.'</div></dialog>';
 }
@@ -75,6 +75,7 @@ function pcAwardCatalogue():array{return [
  'bots_10'=>['','Bot master','Beat the bots in 10 gameweeks','hard','Outscore all the bots at any one level, in 10 different gameweeks. They don’t have to be in a row.'],
  'sim1_slayer'=>['🤖','Bot slayer','Beat the Expert bots 3 weeks running','hard','Beat the average Expert bot three gameweeks running.'],
  'lms_winner'=>['🧍','Last one standing','Win Last Man Standing','hard','Be the last player left in a game of Last Man Standing, against everyone playing. Shared if the last ones go out together.'],
+ 'cup_winner'=>['🏆','FA Cup winner','Top the FA Cup table','hard','Finish top of the FA Cup table among real players, once the final has been played. Level on points goes to most exact scores; still level shares it. Bots are not included.'],
  'lone_wolf'=>['🐺','Lone wolf','Exact score nobody else picked','hard','Be the only one on the whole site, bots included, to pick the exact score.'],
  'perfect'=>['💯','Perfect week','Every result right','hard','Get every result right in a gameweek (at least 8 matches).'],
  'month_best'=>['🏆','Player of the month','Top player of the month','hard','Score the most points of any real player in a month (at least 5 picks). Bots are not included.'],

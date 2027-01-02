@@ -55,6 +55,19 @@ class TopOfTheBots(unittest.TestCase):
             c.execute('INSERT INTO cup_predictions VALUES(?,?,2,1,5)', (ME, n))
         self.assertEqual(sorted(map(str, compute(c, now))), before)
 
+    def test_cup_winner_once_the_final_is_over(self):
+        now = datetime(2027, 6, 1, tzinfo=timezone.utc)
+        c = db({1: {ME: 5, BOT_A: 8, BOT_B: 1}})
+        c.executescript("""CREATE TABLE cup_fixtures(id INTEGER,season INTEGER,round INTEGER,kickoff_utc TEXT,home TEXT,away TEXT,home_score INTEGER,away_score INTEGER,status TEXT);
+          CREATE TABLE cup_predictions(user_id INTEGER,fixture_id INTEGER,home_score INTEGER,away_score INTEGER,points INTEGER);
+          INSERT INTO cup_fixtures VALUES(1,2026,3,'2027-01-09T15:00:00Z','H','A',2,1,'FT');
+          INSERT INTO cup_fixtures VALUES(2,2026,8,'2027-05-15T15:00:00Z','H','A',NULL,NULL,'NS');""")
+        c.executemany('INSERT INTO cup_predictions VALUES(?,?,2,1,?)', [(ME, 1, 5), (BOT_A, 1, 5), (BOT_A, 2, 5)])
+        won = lambda: [(a[0], a[2], a[4]) for a in compute(c, now) if a[1] == 'cup_winner']
+        self.assertEqual(won(), [])  # the final is still to play
+        c.execute("UPDATE cup_fixtures SET status='PEN',home_score=1,away_score=1 WHERE id=2")
+        self.assertEqual(won(), [(ME, 'season:2026', '2026/27 · 5 pts')])  # bots never win awards
+
     def test_month_waits_until_it_ends(self):
         got = top(db({1: {ME: 10, BOT_A: 5}, 2: {ME: 5, BOT_A: 3}}), now='2026-09-20')
         self.assertNotIn((ME, 'top_month', 'month:2026-09'), got)

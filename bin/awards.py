@@ -21,6 +21,8 @@ the month (UK time) is over. Re-running is safe: rows are keyed (user, award, pe
   bots_5, bots_10  Bot basher, Bot master beat a bot level (any beat_simN) in 5 / 10 different gameweeks, not
                                           necessarily in a row; counted over all seasons
   lms_winner   🧍 Last one standing       won a game of Last Man Standing (rules in inc/lms.php)
+  cup_winner   🏆 FA Cup winner           top of the FA Cup table (points, then exact scores; ties share it) once the
+                                          final has finished. Cup picks count for this award and no other.
   shock        😲 Shock caller            right result that had a 1 in 4 chance or less (pre-kick-off price of 4 or more)
 Given once each, the first time a player gets there:
   first_exact, joker_right, full_set (a home win, a draw and an away win right in a gameweek), exact_10 (10 exact scores),
@@ -250,6 +252,27 @@ def compute(c, now):
                 shared = '' if len(g['winners']) == 1 else ', shared'
                 awards.append((uid, 'lms_winner', f"gw:{g['season']}-{g['end']}", '🧍 Last one standing',
                                f"Game {g['game']} · beat {g['entrants'] - len(g['winners'])} in gameweek {g['end']}{shared}", None))
+
+    # FA Cup: once the final has a result, the best real player in the cup table (same order as the page)
+    try:
+        cup = c.execute("""SELECT f.season,p.user_id,SUM(p.points) pts,SUM(COALESCE(p.points,0)=?) exact
+            FROM cup_predictions p JOIN cup_fixtures f ON f.id=p.fixture_id
+            WHERE f.season IN (SELECT season FROM cup_fixtures WHERE round=8 AND status<>'CANC' GROUP BY season
+                               HAVING SUM(status NOT IN ('FT','AET','PEN') OR home_score IS NULL)=0)
+            GROUP BY f.season,p.user_id""", (POINTS_EXACT,)).fetchall()
+    except sqlite3.OperationalError:
+        cup = []
+    tables = defaultdict(dict)
+    for season, uid, pts, exact in cup:
+        if uid in humans and pts:
+            tables[season][uid] = (pts, exact)
+    for season, table in tables.items():
+        best = max(table.values())
+        winners = [uid for uid, score in table.items() if score == best]
+        shared = '' if len(winners) == 1 else ', shared'
+        for uid in winners:
+            awards.append((uid, 'cup_winner', f'season:{season}', '🏆 FA Cup winner',
+                           f'{season}/{(season + 1) % 100:02d} · {best[0]} pts{shared}', None))
 
     # playing streaks: a gameweek only breaks a run once all its matches have kicked off
     run = defaultdict(int)

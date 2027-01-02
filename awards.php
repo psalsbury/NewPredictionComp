@@ -26,7 +26,7 @@ if($ask!==''&&isset($_GET['pop'])){header('X-Robots-Tag: noindex');echo $popup($
 <h1>Awards</h1>
 <?php if($uid):?><p class="awardcount"><strong><?=count($won)?></strong> of <?=count($all)?> won</p><div class="awardbar" aria-hidden="true"><span style="width:<?=round(100*count($won)/count($all))?>%"></span></div>
 <?php else:?><p class="awardcount"><a href="/account">Sign in</a> to see yours.</p><?php endif;?>
-<p class="awardnote"><b>Premier League matches only.</b> FA Cup picks don’t count.</p>
+<p class="awardnote"><b>Premier League matches only,</b> apart from the FA Cup winner award.</p>
 <?php foreach($groups as $g=>$title):$in=array_keys(array_filter($all,fn($a)=>$a[3]===$g));?><section class="awardgroup group-<?=$g?>"><div class="awardhead"><h2><?=$e($title)?></h2><?php if($uid&&$g!=='bots'):?><span><?=count(array_intersect($in,array_keys($won)))?> of <?=count($in)?></span><?php endif;?></div><ul class="awardgrid"><?php foreach($in as $k)echo $tile($k);?></ul></section><?php endforeach;?>
 <?php foreach($all as $k=>$a)echo $popup($k);?>
 </main><?php siteFooter();?><?php playerNavigation();?></body></html>
